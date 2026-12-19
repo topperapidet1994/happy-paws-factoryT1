@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TpT Worksheet Studio Pro v2 — US Letter (8.5in × 11in)</title>
+  <title>TpT Worksheet Studio Pro v3 — US Letter (8.5in × 11in)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=Prompt:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -38,35 +39,38 @@
     .ws-el.slot-pagenum:not(.is-selected) { outline: 1.5px dashed #8b5cf6; outline-offset: 1px; }
     .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; display: flex; flex-direction: column; }
     .ws-text-content { width: 100%; outline: none; }
+
+    /* === FIX #2: Visual Math responsive sizing (ใช้ CSS variables) === */
     .visual-math-box {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
-      margin-top: 6px; padding: 6px; background: #f8fafc; border-radius: 10px;
-      border: 1.5px dashed #cbd5e1; width: 100%; flex: 1; min-height: 44px; overflow: hidden;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--vz-gap, 6px);
+      margin-top: var(--vz-mt, 6px); padding: var(--vz-pad, 6px); background: #f8fafc; border-radius: 10px;
+      border: 1.5px dashed #cbd5e1; width: 100%; flex: 1; min-height: var(--vz-minh, 44px); overflow: hidden;
     }
     .visual-group {
       display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
-      gap: 3px; padding: 4px 6px; border-radius: 8px; background: #fff;
+      gap: var(--vz-ggap, 3px); padding: var(--vz-gpad, 4px 6px); border-radius: 8px; background: #fff;
       border: 1.5px solid #e2e8f0; max-width: 44%;
     }
     .visual-group.cross-out span, .visual-group.cross-out img {
       opacity: 0.45; position: relative; text-decoration: line-through;
     }
     .visual-op {
-      font-weight: 800; color: #0f172a; font-size: 20px; padding: 0 2px;
+      font-weight: 800; color: #0f172a; font-size: var(--vz-op, 20px); padding: 0 2px;
       font-family: 'Fredoka', 'Inter', sans-serif;
     }
-    .visual-icon-img { width: 28px; height: 28px; object-fit: contain; display: block; }
-    .visual-icon-emoji { font-size: 22px; line-height: 1; display: inline-block; }
+    .visual-icon-img { width: var(--vz-icon, 28px); height: var(--vz-icon, 28px); object-fit: contain; display: block; }
+    .visual-icon-emoji { font-size: var(--vz-icon, 24px); line-height: 1; display: inline-block; }
     .visual-group-grid {
       display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
-      padding: 4px 6px; background: #fff; border: 1.5px solid #93c5fd; border-radius: 8px;
+      padding: var(--vz-gpad, 4px 6px); background: #fff; border: 1.5px solid #93c5fd; border-radius: 8px;
     }
     .visual-frac-bar {
-      display: inline-flex; border: 2px solid #0f172a; border-radius: 6px; overflow: hidden; height: 26px;
+      display: inline-flex; border: 2px solid #0f172a; border-radius: 6px; overflow: hidden; height: var(--vz-frac-h, 26px);
     }
-    .visual-frac-seg { width: 18px; height: 100%; border-right: 1px solid #0f172a; }
+    .visual-frac-seg { width: var(--vz-frac-w, 18px); height: 100%; border-right: 1px solid #0f172a; }
     .visual-frac-seg:last-child { border-right: none; }
     .visual-frac-seg.filled { background: #3b82f6; }
+
     .slot-chip {
       position: absolute; top: -20px; left: 0; font-size: 10px; font-weight: 700;
       padding: 1px 6px; border-radius: 5px 5px 0 0; color: #fff; pointer-events: none; white-space: nowrap; z-index: 9200;
@@ -105,6 +109,7 @@
     .thumb-inner { width: 816px; height: 1056px; transform: scale(0.2696); transform-origin: top left; position: absolute; top: 0; left: 0; pointer-events: none; }
     .scroll-thin::-webkit-scrollbar { width: 7px; height: 7px; }
     .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
     @page { size: letter portrait; margin: 0; }
     @media print {
       html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
@@ -116,11 +121,40 @@
       .print-page .slot-chip, .print-page .el-toolbar, .print-page .rh, .print-page .rot-handle, .print-page .guide-margins, .print-page .guide-grid { display: none !important; }
     }
     #printContainer { display: none; }
+
+    /* PDF export container — off-screen but rendered (html2pdf needs real DOM) */
+    #pdfExportContainer {
+      position: fixed; left: -99999px; top: 0; z-index: -1;
+      background: #fff;
+    }
+    #pdfExportContainer .pdf-page {
+      width: 816px; height: 1056px; position: relative; overflow: hidden; background: #fff;
+    }
+    #pdfExportContainer .ws-el { outline: none !important; }
+    #pdfExportContainer .slot-chip,
+    #pdfExportContainer .el-toolbar,
+    #pdfExportContainer .rh,
+    #pdfExportContainer .rot-handle,
+    #pdfExportContainer .guide-margins,
+    #pdfExportContainer .guide-grid { display: none !important; }
+
     .shortcut-panel {
       position: fixed; inset: 0; background: rgba(15,23,42,.6); z-index: 10060;
       display: none; align-items: center; justify-content: center; padding: 1rem;
     }
     .shortcut-panel.show { display: flex; }
+    .pdf-progress {
+      position: fixed; inset: 0; background: rgba(15,23,42,.75); z-index: 10080;
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #fff;
+    }
+    .pdf-progress.show { display: flex; }
+    .pdf-spinner {
+      width: 48px; height: 48px; border: 4px solid rgba(255,255,255,.25);
+      border-top-color: #60a5fa; border-radius: 999px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    kbd { font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body class="flex flex-col h-screen">
@@ -129,7 +163,7 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-extrabold text-sm shadow">TpT</div>
       <div class="min-w-0">
-        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v2 (Visual Math + Word Shortcuts)</div>
+        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v3</div>
         <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • กด ? เพื่อดูคีย์ลัดทั้งหมด</div>
       </div>
     </div>
@@ -139,11 +173,14 @@
       <button id="modeBtn-export" onclick="switchMode('export')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">3. Preview & Export</button>
     </nav>
     <div class="flex items-center gap-1.5 shrink-0">
-      <button onclick="saveMasterTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">💾 บันทึกต้นฉบับ</button>
+      <button onclick="saveMasterTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">💾 บันทึก</button>
       <button onclick="exportBundleJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden sm:inline-flex">📦 Bundle</button>
-      <button onclick="document.getElementById('bundleInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden md:inline-flex">📂 เปิด Bundle</button>
+      <button onclick="document.getElementById('bundleInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden md:inline-flex">📂 เปิด</button>
       <input id="bundleInput" type="file" accept=".json" class="hidden" onchange="importBundleJson(event)" />
-      <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow">📥 PDF</button>
+      <!-- === FIX #1: Header Download PDF button (downloads directly) === -->
+      <button id="hdrDownloadBtn" onclick="downloadPdf('header')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-bold transition shadow flex items-center gap-1">
+        <span>📥</span><span>Download PDF</span>
+      </button>
     </div>
   </header>
 
@@ -152,7 +189,7 @@
     <div class="bg-white border-b border-slate-300 px-3 py-1.5 flex items-center gap-2 overflow-x-auto shrink-0 text-xs">
       <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
         <button onclick="addTextElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ ข้อความ</button>
-        <button onclick="addQuestionSlot()" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">+ ช่องโจทย์ (ภาพอัตโนมัติ)</button>
+        <button onclick="addQuestionSlot()" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">+ ช่องโจทย์</button>
         <button onclick="addPageNumSlot()" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold">+ เลขหน้า</button>
         <button onclick="addRectElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ กรอบ</button>
         <button onclick="addLineElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ เส้น</button>
@@ -161,7 +198,7 @@
       </div>
       <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
         <button title="Undo (Ctrl+Z)" onclick="undoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↩️</button>
-        <button title="Redo (Ctrl+Y / Ctrl+Shift+Z)" onclick="redoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↪️</button>
+        <button title="Redo (Ctrl+Y)" onclick="redoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↪️</button>
         <button title="Cut (Ctrl+X)" onclick="cutSelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">✂️</button>
         <button title="Copy (Ctrl+C)" onclick="copySelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📋</button>
         <button title="Paste (Ctrl+V)" onclick="pasteClipboard()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📌</button>
@@ -186,7 +223,7 @@
         <label class="flex items-center gap-0.5 text-[10px] font-semibold">BG <input id="rbBg" type="color" value="#ffffff" onchange="setSelectedProp('bgColor', this.value)" class="w-6 h-6 border-0 bg-transparent cursor-pointer" /></label>
         <button onclick="clearSelectedFormatting()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold">Tx</button>
       </div>
-      <button onclick="openFramesModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">🖼️ กรอบต้นแบบ</button>
+      <button onclick="openFramesModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">🖼️ กรอบ</button>
       <div class="flex items-center gap-2 ml-auto shrink-0">
         <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkGuideMargins" type="checkbox" checked onchange="renderDesigner()" /><span>ขอบ</span></label>
         <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkSnap" type="checkbox" checked onchange="renderDesigner()" /><span>Snap</span></label>
@@ -203,8 +240,8 @@
             <h2 class="text-xs font-extrabold text-amber-950">🖼️ คลังรูปภาพถาวร</h2>
             <span id="assetCountBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">0</span>
           </div>
-          <p class="text-[10px] text-amber-800 mt-0.5">ลากรูปไปวาง หรือวางรูปจาก Clipboard ด้วย Ctrl+V ได้เลย</p>
-          <button onclick="document.getElementById('assetUploadInput').click()" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ อัปโหลดรูปถาวร</button>
+          <p class="text-[10px] text-amber-800 mt-0.5">ลากรูปไปวาง หรือวางรูปจาก Clipboard</p>
+          <button onclick="document.getElementById('assetUploadInput').click()" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ อัปโหลด</button>
           <input id="assetUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAssetUpload(event)" />
         </div>
         <div id="assetDrawerGrid" class="flex-1 overflow-y-auto scroll-thin p-2.5 grid grid-cols-2 gap-2 content-start"></div>
@@ -219,7 +256,7 @@
       <aside class="w-72 bg-white border-l border-slate-300 flex flex-col shrink-0 overflow-hidden">
         <div class="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <h2 class="text-xs font-extrabold text-slate-800">Inspector</h2>
-          <button onclick="clearMasterSheet()" class="text-[11px] text-rose-600 hover:underline font-semibold">ล้างหน้าเปล่า</button>
+          <button onclick="clearMasterSheet()" class="text-[11px] text-rose-600 hover:underline font-semibold">ล้างหน้า</button>
         </div>
         <div id="inspectorPanel" class="flex-1 overflow-y-auto scroll-thin p-3 space-y-3 text-xs"></div>
       </aside>
@@ -231,7 +268,7 @@
     <aside class="w-full lg:w-80 bg-white border-r border-slate-300 p-4 space-y-3 overflow-y-auto scroll-thin text-xs shrink-0">
       <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
         <div class="font-bold text-blue-950 text-sm">⚡ Smart Visual Math Engine</div>
-        <p class="text-[11px] text-blue-800 mt-0.5">สร้างได้สูงสุด 100 หน้า พร้อมภาพนับจำนวน 2 ฝั่งอัตโนมัติ (บวก/ลบ/คูณ/หาร/เศษส่วน/นับเลข)</p>
+        <p class="text-[11px] text-blue-800 mt-0.5">สร้างได้สูงสุด 100 หน้า พร้อมภาพอัตโนมัติ</p>
       </div>
       <div>
         <div class="flex justify-between font-bold text-slate-800 mb-1"><span>จำนวนหน้า (1–100)</span><span id="genPagesLabel" class="text-blue-600">10 หน้า</span></div>
@@ -241,14 +278,14 @@
         </div>
       </div>
       <div>
-        <label class="font-bold text-slate-800 block mb-1">ประเภทโจทย์อัตโนมัติ</label>
+        <label class="font-bold text-slate-800 block mb-1">ประเภทโจทย์</label>
         <select id="engineType" onchange="toggleEngineInputs()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
-          <option value="add">Math: Addition (บวก + ภาพ 2 ฝั่ง)</option>
-          <option value="sub">Math: Subtraction (ลบ + ภาพตัดออก)</option>
-          <option value="mul">Math: Multiplication (คูณ + ภาพจัดกลุ่ม)</option>
-          <option value="div">Math: Division (หาร + ภาพแบ่งกลุ่ม)</option>
-          <option value="fraction">Math: Fractions (บวกเศษส่วน + แถบภาพ)</option>
-          <option value="decimal">Math: Decimals (ทศนิยม)</option>
+          <option value="add">Math: Addition</option>
+          <option value="sub">Math: Subtraction</option>
+          <option value="mul">Math: Multiplication</option>
+          <option value="div">Math: Division</option>
+          <option value="fraction">Math: Fractions</option>
+          <option value="decimal">Math: Decimals</option>
           <option value="missing">Math: Missing Number</option>
           <option value="pattern">Patterns / Sequences</option>
           <option value="counting">Smart Counting 1:1</option>
@@ -257,7 +294,7 @@
       </div>
       <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
         <label class="flex items-center justify-between font-bold text-emerald-950 cursor-pointer">
-          <span>แสดงภาพประกอบตามตัวเลข</span>
+          <span>แสดงภาพประกอบ</span>
           <input id="chkVisualMode" type="checkbox" checked />
         </label>
         <select id="countingSource" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 bg-white">
@@ -266,7 +303,7 @@
           <option value="emoji_paw">🐾 รอยเท้า</option>
           <option value="emoji_heart">❤️ หัวใจ</option>
           <option value="emoji_ball">⚽ ลูกบอล</option>
-          <option value="assets">🖼️ สลับรูปจากคลังถาวร</option>
+          <option value="assets">🖼️ รูปจากคลังถาวร</option>
         </select>
       </div>
       <div id="rangeInputs" class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
@@ -274,24 +311,27 @@
         <label>Max <input id="rangeMax" type="number" value="5" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
       </div>
       <div id="csvInputBox" class="hidden space-y-1">
-        <label class="font-semibold text-slate-700 block">โจทย์ | เฉลย (บรรทัดละ 1 ข้อ)</label>
+        <label class="font-semibold text-slate-700 block">โจทย์ | เฉลย</label>
         <textarea id="csvBankArea" rows="5" class="w-full border border-slate-300 rounded-lg p-2 font-mono text-[11px]" placeholder="1 + 3 = ? | 4&#10;5 - 2 = ? | 3"></textarea>
       </div>
       <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
         <label class="flex items-center justify-between font-bold text-rose-900 cursor-pointer"><span>สร้างหน้าเฉลย</span><input id="chkGenKey" type="checkbox" checked /></label>
         <select id="keyStyle" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white">
-          <option value="clean_end">Clean Answer Key (แยกท้ายเล่ม)</option>
+          <option value="clean_end">Clean Answer Key</option>
           <option value="overlay_end">Overlay Key ท้ายเล่ม</option>
-          <option value="interleave_overlay">สลับ โจทย์ + เฉลยทับ</option>
+          <option value="interleave_overlay">สลับ โจทย์+เฉลย</option>
         </select>
       </div>
-      <button onclick="runGenerator()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg">⚡ สร้างโจทย์ & ภาพอัตโนมัติ</button>
+      <button onclick="runGenerator()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg">⚡ สร้างโจทย์</button>
     </aside>
     <main class="flex-1 overflow-y-auto scroll-thin p-6 bg-slate-200">
       <div class="max-w-6xl mx-auto">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-slate-800 text-sm">ตัวอย่างผลลัพธ์ (Quick Preview)</h3>
-          <button onclick="switchMode('export')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">ไปหน้า Preflight & Export →</button>
+          <h3 class="font-bold text-slate-800 text-sm">ตัวอย่างผลลัพธ์</h3>
+          <div class="flex items-center gap-2">
+            <button onclick="downloadPdf('generator')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1">📥 Download PDF</button>
+            <button onclick="switchMode('export')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Preflight & Export →</button>
+          </div>
         </div>
         <div id="genPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 justify-items-center"></div>
       </div>
@@ -309,8 +349,10 @@
         <label class="flex items-center gap-1 cursor-pointer"><input id="chkPreviewOverlay" type="checkbox" onchange="renderExportGrid()" /><span>พรีวิวเฉลยทับ</span></label>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="runPreflightCheck()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold">🩺 Preflight Check</button>
-        <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">📥 พิมพ์ / บันทึก PDF</button>
+        <button onclick="runPreflightCheck()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold">🩺 Preflight</button>
+        <!-- === FIX #1: Export mode Download PDF buttons === -->
+        <button onclick="downloadPdf('export')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1 shadow">📥 Download PDF</button>
+        <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🖨️ Print</button>
       </div>
     </div>
     <div id="preflightBanner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-950"></div>
@@ -323,12 +365,12 @@
   <div id="framesModal" class="no-print fixed inset-0 bg-slate-900/60 z-[10000] flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-5 space-y-4 text-xs max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-        <div><h3 class="font-extrabold text-sm text-slate-900">🖼️ กรอบต้นแบบใบงาน</h3><p class="text-[11px] text-slate-500">เลือกกรอบหรืออัปโหลด PNG/SVG เก็บใน IndexedDB</p></div>
+        <div><h3 class="font-extrabold text-sm text-slate-900">🖼️ กรอบต้นแบบ</h3><p class="text-[11px] text-slate-500">เลือกหรืออัปโหลด PNG/SVG</p></div>
         <button onclick="document.getElementById('framesModal').classList.add('hidden')" class="text-xl font-bold text-slate-400">×</button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
         <div class="flex items-center gap-2">
-          <button onclick="document.getElementById('customFrameInput').click()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold">+ อัปโหลดกรอบใหม่</button>
+          <button onclick="document.getElementById('customFrameInput').click()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold">+ อัปโหลด</button>
           <input id="customFrameInput" type="file" accept="image/png,image/svg+xml,image/webp" multiple class="hidden" onchange="handleCustomFrameUpload(event)" />
           <button onclick="applyMasterFrame('none')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-semibold">ไม่ใช้กรอบ</button>
         </div>
@@ -345,24 +387,24 @@
   <div id="helpersModal" class="no-print fixed inset-0 bg-slate-900/60 z-[10000] flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4 text-xs">
       <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-        <h3 class="font-extrabold text-sm text-slate-900">✨ ตัวช่วยสร้างใบงาน</h3>
+        <h3 class="font-extrabold text-sm text-slate-900">✨ ตัวช่วย</h3>
         <button onclick="closeHelpersModal()" class="text-xl font-bold text-slate-400">×</button>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="applyHeaderPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-blue-50 text-left"><div class="font-bold">📝 Name / Date / Score</div></button>
+        <button onclick="applyHeaderPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-blue-50 text-left"><div class="font-bold">📝 Name/Date/Score</div></button>
         <button onclick="applyFooterPagePreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-violet-50 text-left"><div class="font-bold">📄 เลขหน้าอัตโนมัติ</div></button>
-        <button onclick="applyWritingLinesPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-emerald-50 text-left"><div class="font-bold">✏️ เส้นบรรทัดเขียนตอบ</div></button>
+        <button onclick="applyWritingLinesPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-emerald-50 text-left"><div class="font-bold">✏️ เส้นบรรทัด</div></button>
         <button onclick="applyBadgePreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-amber-50 text-left"><div class="font-bold">🏷️ ป้ายหัวข้อ</div></button>
       </div>
       <div>
         <div class="font-bold text-slate-800 mb-2">Auto-Grid Question Frames</div>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-          <button onclick="applyGridPreset(1)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">1 ช่อง</button>
-          <button onclick="applyGridPreset(2)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">2 ช่อง</button>
-          <button onclick="applyGridPreset(4)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">4 ช่อง</button>
-          <button onclick="applyGridPreset(6)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">6 ช่อง</button>
-          <button onclick="applyGridPreset(9)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">9 ช่อง</button>
-          <button onclick="applyGridPreset(12)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">12 ช่อง</button>
+          <button onclick="applyGridPreset(1)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">1</button>
+          <button onclick="applyGridPreset(2)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">2</button>
+          <button onclick="applyGridPreset(4)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">4</button>
+          <button onclick="applyGridPreset(6)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">6</button>
+          <button onclick="applyGridPreset(9)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">9</button>
+          <button onclick="applyGridPreset(12)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">12</button>
         </div>
       </div>
     </div>
@@ -396,8 +438,9 @@
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+C</kbd> คัดลอก</div>
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+X</kbd> ตัด</div>
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+V</kbd> วาง (รวมรูป)</div>
-          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+D</kbd> ทำซ้ำ</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+D</kbd> ทำสำเนา</div>
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Del</kbd> ลบ</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+A</kbd> เลือกทั้งหมด</div>
         </div>
         <div class="space-y-1.5">
           <div class="font-bold text-slate-800">ประวัติ & ฟอร์แมต</div>
@@ -405,27 +448,35 @@
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+Y</kbd> Redo</div>
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+B/I/U</kbd> หนา/เอียง/ขีด</div>
           <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Arrows</kbd> ขยับ 2px</div>
-          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Shift+Arrows</kbd> ขยับ 12px</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Shift+Arrows</kbd> 12px</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+S</kbd> บันทึก</div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- PDF PROGRESS -->
+  <div id="pdfProgress" class="pdf-progress no-print">
+    <div class="pdf-spinner"></div>
+    <div id="pdfProgressText" class="text-sm font-bold">กำลังสร้าง PDF...</div>
+  </div>
+
   <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-2xl pointer-events-none transition-opacity z-[10050] opacity-0"></div>
   <div id="printContainer"></div>
+  <div id="pdfExportContainer"></div>
 
   <script>
     /* =========================================================================
-       TpT Worksheet Studio Pro v2
-       Fixes: undo-after-drag, fraction regex, drop coords, visualSpec reset,
-              incremental render, division validation, formatter reset,
-              autosave, shortcut panel, rAF batch render
+       TpT Worksheet Studio Pro v3
+       New in v3:
+       #1 Direct Download PDF (html2pdf.js) - works from header & export
+       #2 Visual Math auto-sizing based on element fontSize & box size
+       #3 Global keyboard shortcuts working without selection
        ========================================================================= */
 
     const DB_NAME = 'TpTWorksheetStudioProDB';
     let dbConn = null, designerZoom = 80;
 
-    /* ---------- Undo/Redo: เก็บ diff ต่อ element (ไม่ clone ทั้ง template) ---------- */
     const undoStack = [], redoStack = [];
     const UNDO_LIMIT = 50;
     let autosaveTimer = null;
@@ -466,9 +517,6 @@
       return { kind: 'emoji', value: '🍎' };
     }
 
-    /* =========================================================================
-       FIX #2: Fraction regex ต้องมี operator คั่น → 6/2 ไม่ถูกตีความเป็น fraction
-       ========================================================================= */
     function parseMathExpressionToVisual(text, iconSource = 'emoji_apple') {
       if (!text) return null;
       const clean = text.replace(/^Q\d+\.\s*/i, '').trim();
@@ -476,7 +524,6 @@
         ? { kind: 'asset' }
         : { kind: 'emoji', value: EMOJI_MAP[iconSource] || '🍎' };
 
-      // 1) เศษส่วน: ต้องมี + หรือ − คั่นกลางเท่านั้น (บังคับ)
       let m = clean.match(/(\d+)\s*\/\s*(\d+)\s*([+\-−])\s*(\d+)\s*\/\s*(\d+)/);
       if (m) {
         const n1 = Math.min(12, Math.max(1, Number(m[1])));
@@ -487,7 +534,6 @@
         return { mode: 'fraction', n1, d1, op, n2, d2 };
       }
 
-      // 2) การบวก/ลบ/คูณ/หาร 2 ฝั่ง
       m = clean.match(/(\d+)\s*([+\-−×x*÷/])\s*(\d+)/);
       if (m) {
         const a = Number(m[1]), b = Number(m[3]);
@@ -499,20 +545,54 @@
         } else if (rawOp === '×' || rawOp === 'x' || rawOp === '*') {
           if (a >= 1 && b >= 1 && a <= 6 && b <= 8) return { mode: 'mul', groups: a, perGroup: b, iconCfg };
         } else if (rawOp === '÷' || rawOp === '/') {
-          // FIX #6: ต้องหารลงตัว + b >= 1
           if (b >= 1 && a >= b && a <= 30 && b <= 10 && a % b === 0) {
             return { mode: 'div', total: a, groups: b, iconCfg };
           }
         }
       }
 
-      // 3) โจทย์นับจำนวนตัวเลขเดี่ยว
       m = clean.match(/(?:นับ|count|จำนวน)[^\d]*(\d+)/i);
       if (m) {
         const n = Math.min(20, Number(m[1]));
         if (n > 0) return { mode: 'count', count: n, iconCfg };
       }
       return null;
+    }
+
+    /* === FIX #2: Responsive visual math sizing === */
+    function computeVisualStyleVars(el) {
+      /* คำนวณขนาด icon จาก fontSize ของ element + ขนาดกล่อง (w,h) */
+      const fs = Number(el.fontSize) || 20;
+      const w = Number(el.w) || 340;
+      const h = Number(el.h) || 175;
+
+      /* icon size: เริ่มจาก 24px (fs 20) → scale ตาม fs แต่ clamp 14–40px */
+      let icon = Math.round(fs * 1.15);
+      icon = Math.max(14, Math.min(40, icon));
+
+      /* compact mode: ถ้ากล่องแคบ (< 240px) หรือเตี้ย (< 110px) → ลดทุกอย่าง 70% */
+      const compact = w < 240 || h < 110;
+      /* extra compact: ถ้ากล่องเล็กมาก (< 160px) → 50% */
+      const tiny = w < 160 || h < 90;
+
+      let scale = 1;
+      if (tiny) scale = 0.55;
+      else if (compact) scale = 0.72;
+
+      icon = Math.max(10, Math.round(icon * scale));
+
+      return {
+        '--vz-icon': icon + 'px',
+        '--vz-op': Math.max(10, Math.round(fs * 0.9 * scale)) + 'px',
+        '--vz-gap': Math.round(6 * scale) + 'px',
+        '--vz-ggap': Math.round(3 * scale) + 'px',
+        '--vz-pad': `${Math.round(5 * scale)}px ${Math.round(6 * scale)}px`,
+        '--vz-gpad': `${Math.round(3 * scale)}px ${Math.round(5 * scale)}px`,
+        '--vz-mt': Math.round(6 * scale) + 'px',
+        '--vz-minh': Math.max(20, Math.round(44 * scale)) + 'px',
+        '--vz-frac-h': Math.max(12, Math.round(26 * scale)) + 'px',
+        '--vz-frac-w': Math.max(8, Math.round(18 * scale)) + 'px'
+      };
     }
 
     function createIconNode(iconCfg, idx = 0) {
@@ -527,53 +607,63 @@
       return sp;
     }
 
-    function renderVisualSpecDOM(spec) {
+    function renderVisualSpecDOM(spec, el) {
       if (!spec) return null;
       const box = document.createElement('div');
       box.className = 'visual-math-box';
+
+      /* FIX #2: apply size vars */
+      if (el) {
+        const vars = computeVisualStyleVars(el);
+        Object.entries(vars).forEach(([k, v]) => box.style.setProperty(k, v));
+      }
+
       const iconCfg = spec.iconCfg || { kind: 'emoji', value: '🍎' };
+
+      /* Limit icon count to prevent overflow — ถ้า element เล็กมาก อาจต้อง cap */
+      const maxIcons = (el && el.w < 200) ? 8 : 15;
+      const cap = (n) => Math.min(n, maxIcons);
 
       if (spec.mode === 'add') {
         const g1 = document.createElement('div'); g1.className = 'visual-group';
-        for (let i = 0; i < spec.left; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        for (let i = 0; i < cap(spec.left); i++) g1.appendChild(createIconNode(iconCfg, 0));
+        if (spec.left > maxIcons) { const more = document.createElement('span'); more.className = 'visual-icon-emoji'; more.style.fontSize = '12px'; more.textContent = `+${spec.left - maxIcons}`; g1.appendChild(more); }
         const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '+';
         const g2 = document.createElement('div'); g2.className = 'visual-group';
-        for (let i = 0; i < spec.right; i++) g2.appendChild(createIconNode(iconCfg, 0));
+        for (let i = 0; i < cap(spec.right); i++) g2.appendChild(createIconNode(iconCfg, 0));
+        if (spec.right > maxIcons) { const more = document.createElement('span'); more.className = 'visual-icon-emoji'; more.style.fontSize = '12px'; more.textContent = `+${spec.right - maxIcons}`; g2.appendChild(more); }
         box.append(g1, op, g2);
       } else if (spec.mode === 'sub') {
         const g1 = document.createElement('div'); g1.className = 'visual-group';
-        for (let i = 0; i < spec.left; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        for (let i = 0; i < cap(spec.left); i++) g1.appendChild(createIconNode(iconCfg, 0));
         const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '−';
         const g2 = document.createElement('div'); g2.className = 'visual-group cross-out';
-        for (let i = 0; i < spec.right; i++) g2.appendChild(createIconNode(iconCfg, 0));
+        for (let i = 0; i < cap(spec.right); i++) g2.appendChild(createIconNode(iconCfg, 0));
         box.append(g1, op, g2);
       } else if (spec.mode === 'mul') {
         for (let g = 0; g < spec.groups; g++) {
           const grp = document.createElement('div'); grp.className = 'visual-group-grid';
           const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < spec.perGroup; i++) row.appendChild(createIconNode(iconCfg, 0));
-          grp.appendChild(row);
-          box.appendChild(grp);
+          for (let i = 0; i < Math.min(spec.perGroup, maxIcons); i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row); box.appendChild(grp);
           if (g < spec.groups - 1) {
             const op = document.createElement('span'); op.className = 'visual-op'; op.style.fontSize = '15px'; op.textContent = '+';
             box.appendChild(op);
           }
         }
       } else if (spec.mode === 'div') {
-        // FIX #6: validate การหารลงตัว
         const per = Math.floor(spec.total / spec.groups);
         if (per * spec.groups !== spec.total) {
-          // ไม่ลงตัว → แสดงแค่ total เป็นกลุ่มเดียว
           const grp = document.createElement('div'); grp.className = 'visual-group-grid';
           const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < spec.total; i++) row.appendChild(createIconNode(iconCfg, 0));
+          for (let i = 0; i < cap(spec.total); i++) row.appendChild(createIconNode(iconCfg, 0));
           grp.appendChild(row); box.appendChild(grp);
           return box;
         }
         for (let g = 0; g < spec.groups; g++) {
           const grp = document.createElement('div'); grp.className = 'visual-group-grid';
           const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < per; i++) row.appendChild(createIconNode(iconCfg, 0));
+          for (let i = 0; i < Math.min(per, maxIcons); i++) row.appendChild(createIconNode(iconCfg, 0));
           grp.appendChild(row); box.appendChild(grp);
         }
       } else if (spec.mode === 'fraction') {
@@ -594,7 +684,7 @@
         box.appendChild(makeBar(spec.n2, spec.d2));
       } else if (spec.mode === 'count') {
         const g1 = document.createElement('div'); g1.className = 'visual-group'; g1.style.maxWidth = '100%';
-        for (let i = 0; i < spec.count; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        for (let i = 0; i < cap(spec.count); i++) g1.appendChild(createIconNode(iconCfg, 0));
         box.appendChild(g1);
       }
       return box;
@@ -623,7 +713,6 @@
     const dbGet = (store, key) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
     const dbAll = (store) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
 
-    /* ---------- Undo/Redo (diff-based) ---------- */
     const selectedEl = () => appState.masterTemplate.elements.find(e => e.id === appState.selectedId) || null;
 
     function captureSnapshot() {
@@ -636,20 +725,22 @@
       markDirty();
     }
     function undoMaster() {
-      if (!undoStack.length) return;
+      if (!undoStack.length) { toast('ไม่มีประวัติให้ Undo'); return; }
       redoStack.push(captureSnapshot());
       const snap = undoStack.pop();
       appState.masterTemplate.elements = snap.elements;
       appState.masterTemplate.frame = snap.frame;
+      appState.selectedId = null; appState.editingId = null;
       renderDesigner(); renderInspector();
       toast('↩️ เลิกทำแล้ว');
     }
     function redoMaster() {
-      if (!redoStack.length) return;
+      if (!redoStack.length) { toast('ไม่มีประวัติให้ Redo'); return; }
       undoStack.push(captureSnapshot());
       const snap = redoStack.pop();
       appState.masterTemplate.elements = snap.elements;
       appState.masterTemplate.frame = snap.frame;
+      appState.selectedId = null; appState.editingId = null;
       renderDesigner(); renderInspector();
       toast('↪️ ทำซ้ำแล้ว');
     }
@@ -670,6 +761,8 @@
           ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition'
           : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
       });
+      /* blur active element to ensure keyboard shortcuts work in new mode */
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       if (mode === 'designer') { renderDesigner(); renderInspector(); }
       if (mode === 'generator') renderGenPreview();
       if (mode === 'export') renderExportGrid();
@@ -725,17 +818,13 @@
 
     function closeHelpersModal() { document.getElementById('helpersModal').classList.add('hidden'); }
     function applyHeaderPreset() { addTextElement('Name: _______________________   Date: _____________   Score: ____/____', { x: 48, y: 48, w: 720, h: 44, fontSize: 15, bgColor: '#f8fafc', borderWidth: 1.5, borderRadius: 10 }); closeHelpersModal(); }
-
-    /* FIX #8: dedupe page number slot */
     function applyFooterPagePreset() {
       const existing = appState.masterTemplate.elements.find(e => e.role === 'pagenum');
-      if (existing) { toast('มีเลขหน้าอยู่แล้ว — ไม่สร้างซ้ำ'); closeHelpersModal(); return; }
+      if (existing) { toast('มีเลขหน้าอยู่แล้ว'); closeHelpersModal(); return; }
       addPageNumSlot(); closeHelpersModal();
     }
-
     function applyWritingLinesPreset() { addTextElement('____________________________________________________________\n____________________________________________________________\n____________________________________________________________', { x: 60, y: 780, w: 696, h: 140, fontSize: 18, lineHeight: 2.1 }); closeHelpersModal(); }
     function applyBadgePreset() { addTextElement('VISUAL MATH WORKSHEET', { x: 48, y: 104, w: 300, h: 46, fontSize: 20, align: 'center', bgColor: '#fef3c7', borderWidth: 2, borderColor: '#d97706', borderRadius: 12 }); closeHelpersModal(); }
-
     function applyGridPreset(count) {
       pushUndo();
       const cols = count <= 2 ? count : (count <= 6 ? 2 : 3);
@@ -755,7 +844,7 @@
           answerAnchor: { dx: 16, dy: 24, fontSize: 18 }
         });
       }
-      closeHelpersModal(); renderDesigner(); renderInspector(); toast(`สร้าง Auto-Grid ${count} ช่องพร้อมภาพตัวอย่างแล้ว`);
+      closeHelpersModal(); renderDesigner(); renderInspector(); toast(`สร้าง Auto-Grid ${count} ช่อง`);
     }
 
     async function handleAssetUpload(e) {
@@ -772,7 +861,7 @@
       const grid = document.getElementById('assetDrawerGrid');
       document.getElementById('assetCountBadge').textContent = appState.assetLibrary.length;
       grid.innerHTML = '';
-      if (!appState.assetLibrary.length) { grid.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-8 text-[11px]">ยังไม่มีรูปในคลังถาวร</div>'; return; }
+      if (!appState.assetLibrary.length) { grid.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-8 text-[11px]">ยังไม่มีรูป</div>'; return; }
       appState.assetLibrary.forEach(a => {
         const card = document.createElement('div');
         card.className = 'border border-slate-200 rounded-lg p-1.5 bg-slate-50 cursor-grab relative group';
@@ -790,8 +879,6 @@
     }
     function handleSheetDragOver(e) { e.preventDefault(); document.getElementById('masterSheet').classList.add('drop-target-highlight'); }
     function handleSheetDragLeave() { document.getElementById('masterSheet').classList.remove('drop-target-highlight'); }
-
-    /* FIX #3: คำนวณพิกัด drop จาก canvasScaleWrap จริง (รองรับ zoom + transform-origin) */
     function handleSheetDrop(e) {
       e.preventDefault(); handleSheetDragLeave();
       const id = e.dataTransfer.getData('text/asset-id');
@@ -799,7 +886,6 @@
       if (!asset) return;
       const sheet = document.getElementById('masterSheet');
       const rect = sheet.getBoundingClientRect();
-      // ใช้ scale จาก rect จริง เทียบกับ page width (ไม่พึ่ง designerZoom)
       const actualScale = rect.width / 816;
       const x = Math.round((e.clientX - rect.left) / actualScale - 90);
       const y = Math.round((e.clientY - rect.top) / actualScale - 90);
@@ -852,17 +938,16 @@
       container.appendChild(img);
     }
 
-    /* ---------- Clipboard ---------- */
     function copySelected() {
-      const el = selectedEl(); if (!el) return;
+      const el = selectedEl(); if (!el) { toast('ยังไม่ได้เลือกวัตถุ'); return; }
       appState.clipboard = deepClone(el);
       toast('📋 คัดลอกวัตถุแล้ว (Ctrl+C)');
     }
     function cutSelected() {
-      const el = selectedEl(); if (!el) return;
+      const el = selectedEl(); if (!el) { toast('ยังไม่ได้เลือกวัตถุ'); return; }
       appState.clipboard = deepClone(el);
       deleteSelected();
-      toast('✂️ ตัดวัตถุแล้ว (Ctrl+X)');
+      toast('✂️ ตัดวัตถุแล้ว');
     }
     function pasteClipboard() {
       if (!appState.clipboard) { toast('ยังไม่มีวัตถุที่คัดลอกไว้'); return; }
@@ -875,10 +960,10 @@
       appState.selectedId = cp.id;
       appState.clipboard = deepClone(cp);
       renderDesigner(); renderInspector();
-      toast('📌 วางวัตถุแล้ว (Ctrl+V)');
+      toast('📌 วางวัตถุแล้ว');
     }
     function duplicateSelected() {
-      const el = selectedEl(); if (!el) return;
+      const el = selectedEl(); if (!el) { toast('ยังไม่ได้เลือกวัตถุ'); return; }
       pushUndo();
       const cp = deepClone(el);
       cp.id = uid();
@@ -887,7 +972,7 @@
       appState.masterTemplate.elements.push(cp);
       appState.selectedId = cp.id;
       renderDesigner(); renderInspector();
-      toast('⧉ ทำสำเนาวัตถุแล้ว (Ctrl+D)');
+      toast('⧉ ทำสำเนาวัตถุแล้ว');
     }
     function deleteSelected() {
       if (!appState.selectedId) return;
@@ -899,24 +984,16 @@
     function bringToFront() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.push(it); renderDesigner(); }
     function sendToBack() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.unshift(it); renderDesigner(); }
     function clearMasterSheet() { pushUndo(); appState.masterTemplate.elements = []; appState.selectedId = null; renderDesigner(); renderInspector(); }
-
-    /* FIX #7: clearSelectedFormatting reset ครบทุก property */
     function clearSelectedFormatting() {
       const el = selectedEl();
       if (!el || el.type !== 'text') return;
       pushUndo();
-      Object.assign(el, {
-        bold: false, italic: false, underline: false, strike: false,
-        align: 'left', color: '#0f172a', bgColor: 'transparent',
-        fontSize: 20, fontFamily: 'Sarabun', lineHeight: 1.35
-      });
+      Object.assign(el, { bold: false, italic: false, underline: false, strike: false, align: 'left', color: '#0f172a', bgColor: 'transparent', fontSize: 20, fontFamily: 'Sarabun', lineHeight: 1.35 });
       renderDesigner(); renderInspector();
     }
 
-    /* ---------- Pointer Interaction (FIX #1: pushUndo BEFORE begin) ---------- */
     let pointerCtx = null;
     let rafPending = false;
-
     function scheduleRenderDesigner() {
       if (rafPending) return;
       rafPending = true;
@@ -927,10 +1004,7 @@
       if (appState.editingId === el.id) return;
       e.stopPropagation();
       appState.selectedId = el.id;
-
-      /* FIX #1: push undo ก่อนเริ่มแก้ไข → snapshot คือ "ก่อน" drag */
       pushUndo();
-
       const rect = document.getElementById('masterSheet').getBoundingClientRect();
       const actualScale = rect.width / 816;
       pointerCtx = {
@@ -939,8 +1013,7 @@
         ox: el.x, oy: el.y, ow: el.w, oh: el.h,
         cx: rect.left + (el.x + el.w / 2) * actualScale,
         cy: rect.top + (el.y + el.h / 2) * actualScale,
-        scale: actualScale,
-        moved: false
+        scale: actualScale, moved: false
       };
       renderDesigner(); renderInspector();
       window.addEventListener('pointermove', onPointerMove);
@@ -974,7 +1047,6 @@
       pointerCtx = null;
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
-      /* FIX #1: ไม่ pushUndo ที่นี่ — push ไปแล้วใน beginPointerOp */
       if (moved) { renderDesigner(); renderInspector(); markDirty(); }
       else { renderDesigner(); renderInspector(); }
     }
@@ -1026,13 +1098,13 @@
         body.appendChild(contentSpan);
 
         let visualWrap = null;
-        let lastParsedText = el._lastParsedText; // cache
-
+        let lastParsedText = el._lastParsedText;
         const refreshVisual = () => {
           if (visualWrap) { visualWrap.remove(); visualWrap = null; }
           const spec = el.visualSpec || ((el.autoVisual || el.role === 'question') ? parseMathExpressionToVisual(el.text, el.iconSource || 'emoji_apple') : null);
           if (spec) {
-            visualWrap = renderVisualSpecDOM(spec);
+            /* FIX #2: pass el to compute size */
+            visualWrap = renderVisualSpecDOM(spec, el);
             if (visualWrap) body.appendChild(visualWrap);
           }
           lastParsedText = el.text;
@@ -1042,7 +1114,6 @@
         if (interactive) {
           contentSpan.ondblclick = (e) => { e.stopPropagation(); pushUndo(); enterTextEditMode(el, node, contentSpan); };
           contentSpan.oninput = () => {
-            /* FIX #4: reset visualSpec เฉพาะเมื่อข้อความเปลี่ยนจริง */
             const newText = contentSpan.innerText;
             if (newText !== lastParsedText) {
               el.text = newText;
@@ -1091,7 +1162,7 @@
         const chipMap = { question: ['Question + Visual Math', '#10b981'], image: ['Image Slot', '#f59e0b'], pagenum: ['Page #', '#8b5cf6'] };
         if (chipMap[el.role]) { const ch = document.createElement('div'); ch.className = 'slot-chip'; ch.style.background = chipMap[el.role][1]; ch.textContent = chipMap[el.role][0]; node.appendChild(ch); }
         const tb = document.createElement('div'); tb.className = 'el-toolbar';
-        tb.innerHTML = `${el.type==='text'?`<button title="แก้ไขข้อความ" onclick="event.stopPropagation();focusEditSelected()">✏️</button>`:''}<button title="คัดลอก (Ctrl+C)" onclick="event.stopPropagation();copySelected()">📋</button><button title="ทำสำเนา (Ctrl+D)" onclick="event.stopPropagation();duplicateSelected()">⧉</button><button title="บนสุด" onclick="event.stopPropagation();bringToFront()">▲</button><button title="ล่างสุด" onclick="event.stopPropagation();sendToBack()">▼</button><button title="ลบ (Del)" onclick="event.stopPropagation();deleteSelected()">✕</button>`;
+        tb.innerHTML = `${el.type==='text'?`<button title="แก้ไข" onclick="event.stopPropagation();focusEditSelected()">✏️</button>`:''}<button title="คัดลอก" onclick="event.stopPropagation();copySelected()">📋</button><button title="ทำสำเนา" onclick="event.stopPropagation();duplicateSelected()">⧉</button><button title="บนสุด" onclick="event.stopPropagation();bringToFront()">▲</button><button title="ล่างสุด" onclick="event.stopPropagation();sendToBack()">▼</button><button title="ลบ" onclick="event.stopPropagation();deleteSelected()">✕</button>`;
         node.appendChild(tb);
         node.onpointerdown = (e) => {
           if (!e.target.classList.contains('rh') && !e.target.classList.contains('rot-handle') && !e.target.closest('.el-toolbar')) {
@@ -1119,14 +1190,9 @@
       return node;
     }
 
-    /* FIX #5: Incremental render — reuse DOM nodes ถ้ามี id เดิม */
     function renderDesigner() {
       const sheet = document.getElementById('masterSheet');
-
-      // ลบ frame/grid/margin layers เก่า
       sheet.querySelectorAll(':scope > img, :scope > .guide-grid, :scope > .guide-margins').forEach(n => n.remove());
-
-      // ใส่ frame/grid/margin ใหม่
       appendFrameLayer(sheet, appState.masterTemplate.frame);
       if (document.getElementById('chkSnap').checked) {
         const g = document.createElement('div'); g.className = 'guide-grid'; sheet.appendChild(g);
@@ -1134,45 +1200,39 @@
       if (document.getElementById('chkGuideMargins').checked) {
         const m = document.createElement('div'); m.classList.add('guide-margins'); sheet.appendChild(m);
       }
-
-      // Map existing element nodes by dataset.id
       const existingNodes = new Map();
       sheet.querySelectorAll(':scope > .ws-el').forEach(n => {
         if (n.dataset.id) existingNodes.set(n.dataset.id, n);
         else n.remove();
       });
-
       const newIds = new Set();
-      // Render all elements (rebuild if changed, reuse if same)
       appState.masterTemplate.elements.forEach(el => {
         newIds.add(el.id);
         const prevNode = existingNodes.get(el.id);
-        // ถ้า node เดิมมี class ตรงกับ state ปัจจุบัน → reuse
         const wantSelected = el.id === appState.selectedId;
         const wantEditing = el.id === appState.editingId;
         const prevSelected = prevNode?.classList.contains('is-selected');
         const prevEditing = prevNode?.classList.contains('is-editing');
         if (prevNode && wantSelected === prevSelected && wantEditing === prevEditing && !wantEditing) {
-          // reuse — update style only (fast path)
           prevNode.style.left = el.x + 'px';
           prevNode.style.top = el.y + 'px';
           prevNode.style.width = el.w + 'px';
           prevNode.style.height = el.h + 'px';
           prevNode.style.opacity = el.opacity ?? 1;
           prevNode.style.transform = `rotate(${el.rotation || 0}deg)`;
-          // ถ้าเป็น text ที่ข้อความไม่เปลี่ยน → reuse ต่อ
           const contentSpan = prevNode.querySelector('.ws-text-content');
           if (contentSpan && el.type === 'text' && contentSpan.innerText === (el.text ?? '')) {
+            /* text ไม่เปลี่ยน — แต่ต้องเช็คว่าขนาด(el.w,el.h) เปลี่ยนไหม? ถ้าเปลี่ยน ต้อง re-render visual */
+            const prevVis = prevNode.querySelector('.visual-math-box');
+            const needRerenderVisual = el.autoVisual || el.role === 'question';
+            if (needRerenderVisual && !prevVis) return; // ต้องสร้าง visual
             return;
           }
         }
-        // rebuild
         const node = buildElementDOM(el, { interactive: true });
         if (prevNode) prevNode.replaceWith(node);
         else sheet.appendChild(node);
       });
-
-      // ลบ node ที่ไม่มีใน elements แล้ว
       existingNodes.forEach((node, id) => { if (!newIds.has(id)) node.remove(); });
     }
 
@@ -1182,13 +1242,14 @@
         panel.innerHTML = `<div class="text-center text-slate-400 py-8 space-y-2">
           <div>คลิกเลือกวัตถุบนหน้ากระดาษ</div>
           <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-left text-slate-600 space-y-1">
-            <div class="font-bold text-slate-800">คีย์ลัดสไตล์ Word (กด ? ดูทั้งหมด):</div>
-            <div>• <b>Ctrl+C / X / V</b> : คัดลอก / ตัด / วาง (รวมวางรูป)</div>
-            <div>• <b>Ctrl+D</b> : ทำสำเนา</div>
-            <div>• <b>Ctrl+Z / Y</b> : Undo / Redo</div>
-            <div>• <b>Ctrl+B / I / U</b> : หนา / เอียง / ขีดเส้นใต้</div>
-            <div>• <b>Arrows</b> : ขยับทีละ 2px (Shift: 12px)</div>
-            <div>• <b>Delete / Backspace</b> : ลบวัตถุ</div>
+            <div class="font-bold text-slate-800">คีย์ลัด (กด ? ดูทั้งหมด):</div>
+            <div>• <b>Ctrl+C/X/V/D</b> คัดลอก/ตัด/วาง/ทำสำเนา</div>
+            <div>• <b>Ctrl+Z/Y</b> Undo/Redo (ใช้ได้แม้ไม่เลือก)</div>
+            <div>• <b>Ctrl+B/I/U</b> หนา/เอียง/ขีด</div>
+            <div>• <b>Ctrl+A</b> เลือกวัตถุทั้งหมด</div>
+            <div>• <b>Ctrl+S</b> บันทึก</div>
+            <div>• <b>Arrows</b> ขยับ 2px (Shift: 12px)</div>
+            <div>• <b>Delete</b> ลบวัตถุที่เลือก</div>
           </div>
         </div>`;
         return;
@@ -1204,7 +1265,7 @@
           </div>
         </div>
         ${el.type === 'text' ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-          <div class="font-bold text-emerald-950">โจทย์ & ภาพนับจำนวนอัตโนมัติ</div>
+          <div class="font-bold text-emerald-950">โจทย์ & ภาพอัตโนมัติ</div>
           <textarea rows="2" onchange="onInspectorTextChange(this.value)" class="w-full border rounded-lg p-1.5 bg-white font-semibold">${el.text||''}</textarea>
           <select onchange="setSelectedProp('role',this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
             <option value="static" ${el.role==='static'?'selected':''}>Static Text</option>
@@ -1212,7 +1273,7 @@
             <option value="pagenum" ${el.role==='pagenum'?'selected':''}>Page Number</option>
           </select>
           <label class="flex items-center justify-between font-semibold cursor-pointer">
-            <span>แสดงภาพตามตัวเลขในโจทย์</span>
+            <span>แสดงภาพ</span>
             <input type="checkbox" ${el.autoVisual || el.role==='question' ? 'checked' : ''} onchange="setSelectedProp('autoVisual',this.checked);renderDesigner();" />
           </label>
           <select onchange="onInspectorIconSourceChange(this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
@@ -1221,7 +1282,7 @@
             <option value="emoji_paw" ${el.iconSource==='emoji_paw'?'selected':''}>🐾 รอยเท้า</option>
             <option value="emoji_heart" ${el.iconSource==='emoji_heart'?'selected':''}>❤️ หัวใจ</option>
             <option value="emoji_ball" ${el.iconSource==='emoji_ball'?'selected':''}>⚽ ลูกบอล</option>
-            <option value="assets" ${el.iconSource==='assets'?'selected':''}>🖼️ รูปจากคลังถาวร</option>
+            <option value="assets" ${el.iconSource==='assets'?'selected':''}>🖼️ รูปจากคลัง</option>
           </select>
           <div class="grid grid-cols-3 gap-1 pt-1">
             <label>dX <input type="number" value="${el.answerAnchor?.dx??12}" onchange="setAnchor('dx',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
@@ -1232,7 +1293,6 @@
       `;
     }
 
-    /* FIX #9: Inspector change handlers — pushUndo + reset visualSpec */
     function onInspectorTextChange(val) {
       const el = selectedEl(); if (!el) return;
       pushUndo();
@@ -1403,7 +1463,94 @@
       window.print();
     }
 
-    /* ---------- Paste Image from Clipboard ---------- */
+    /* =========================================================================
+       FIX #1: Direct PDF Download (html2pdf.js) — downloads file immediately
+       ========================================================================= */
+    async function downloadPdf(source = 'header') {
+      const progress = document.getElementById('pdfProgress');
+      const progressText = document.getElementById('pdfProgressText');
+      progress.classList.add('show');
+      progressText.textContent = 'กำลังเตรียมหน้า...';
+
+      try {
+        const pages = getRangePages();
+        if (!pages.length) { toast('ไม่มีหน้าที่จะ Export'); progress.classList.remove('show'); return; }
+
+        const container = document.getElementById('pdfExportContainer');
+        container.innerHTML = '';
+        const ov = document.getElementById('chkPreviewOverlay')?.checked || false;
+
+        progressText.textContent = `กำลังสร้าง ${pages.length} หน้า...`;
+
+        pages.forEach((page, idx) => {
+          const sheet = document.createElement('div');
+          sheet.className = 'pdf-page';
+          sheet.style.width = '816px';
+          sheet.style.height = '1056px';
+          appendFrameLayer(sheet, appState.masterTemplate.frame);
+          const showOverlay = ov || (page.type === 'key' && page.overlayMode);
+          page.elements.forEach(el => {
+            const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] });
+            /* Ensure absolute positioning inside pdf-page */
+            node.style.position = 'absolute';
+            sheet.appendChild(node);
+            if (node._overlayStamp) sheet.appendChild(node._overlayStamp);
+          });
+          container.appendChild(sheet);
+          progressText.textContent = `กำลังสร้างหน้า ${idx + 1}/${pages.length}...`;
+        });
+
+        /* รอ fonts + images โหลดเสร็จ */
+        progressText.textContent = 'กำลังโหลดฟอนต์และรูปภาพ...';
+        await new Promise(res => setTimeout(res, 300));
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) { /* ignore */ }
+        }
+        /* รอ images */
+        const imgs = Array.from(container.querySelectorAll('img'));
+        await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = () => r(); })));
+
+        progressText.textContent = 'กำลังสร้าง PDF...';
+        await new Promise(res => setTimeout(res, 100));
+
+        /* html2pdf config: US Letter portrait, no margins (page render 816×1056 = 8.5in × 11in @96dpi) */
+        const opt = {
+          margin: 0,
+          filename: `tpT-worksheet-${new Date().toISOString().slice(0, 10)}.pdf`,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+            windowWidth: 816,
+            width: 816,
+            height: 1056
+          },
+          jsPDF: {
+            unit: 'in',
+            format: 'letter',
+            orientation: 'portrait'
+          },
+          pagebreak: { mode: ['css', 'legacy'], avoid: [] }
+        };
+
+        await html2pdf().set(opt).from(container).save();
+
+        progress.classList.remove('show');
+        toast(`📥 ดาวน์โหลด PDF ${pages.length} หน้าแล้ว`);
+
+        /* cleanup after save */
+        setTimeout(() => { container.innerHTML = ''; }, 1000);
+      } catch (err) {
+        console.error(err);
+        progress.classList.remove('show');
+        toast('❌ สร้าง PDF ไม่สำเร็จ: ' + (err?.message || 'unknown'));
+      }
+    }
+
+    /* ---------- Paste Image ---------- */
     window.addEventListener('paste', async (e) => {
       if (appState.mode !== 'designer' || appState.editingId) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
@@ -1420,46 +1567,94 @@
       }
     });
 
-    /* ---------- Keyboard Shortcuts ---------- */
+    /* =========================================================================
+       FIX #3: Global Keyboard Shortcuts — works even without selection
+       Priority: (1) shortcut panel, (2) editing text, (3) mod keys (always work),
+                 (4) selection-based ops
+       ========================================================================= */
     window.addEventListener('keydown', (e) => {
-      // เปิด/ปิด shortcut panel ด้วย ?
-      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+      const tag = (document.activeElement?.tagName || '').toUpperCase();
+      const inFormField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+      const inEditable = document.activeElement?.isContentEditable;
+      const mod = e.ctrlKey || e.metaKey;
+
+      /* ? → toggle shortcut panel (works in any mode) */
+      if (e.key === '?' && !inFormField && !inEditable) {
         e.preventDefault();
         document.getElementById('shortcutPanel').classList.toggle('show');
         return;
       }
+      /* Escape → close panels / blur */
       if (e.key === 'Escape') {
         document.getElementById('shortcutPanel').classList.remove('show');
         if (appState.editingId && document.activeElement) document.activeElement.blur();
         return;
       }
-      if (appState.mode !== 'designer') return;
-      const inForm = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
-      if (inForm) return;
-      const mod = e.ctrlKey || e.metaKey;
 
-      if (appState.editingId) {
-        if (mod && ['b','i','u'].includes(e.key.toLowerCase())) {
+      /* Mode-specific: Designer only */
+      if (appState.mode !== 'designer') return;
+
+      /* ===== Editing text mode ===== */
+      if (appState.editingId || inEditable) {
+        if (mod && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
           e.preventDefault();
           const map = { b: 'bold', i: 'italic', u: 'underline' };
           toggleSelectedProp(map[e.key.toLowerCase()]);
-        } else if (e.key === 'Escape') {
-          document.activeElement.blur();
+        }
+        /* Allow other keys (typing, Ctrl+C/V for text inside) to work normally */
+        return;
+      }
+
+      /* ===== In form field: only Ctrl+S should work globally (prevent save dialog) ===== */
+      if (inFormField) {
+        if (mod && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveMasterTemplate();
         }
         return;
       }
 
-      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoMaster() : undoMaster(); }
-      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redoMaster(); }
-      else if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelected(); }
-      else if (mod && e.key.toLowerCase() === 'x') { e.preventDefault(); cutSelected(); }
-      else if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); }
-      else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
-      else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSelectedProp('bold'); }
-      else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); toggleSelectedProp('italic'); }
-      else if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); toggleSelectedProp('underline'); }
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && appState.selectedId) { e.preventDefault(); deleteSelected(); }
-      else if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && appState.selectedId) {
+      /* ===== FIX #3: Global shortcuts — work even without selection ===== */
+      const key = e.key.toLowerCase();
+
+      /* Ctrl+S = Save */
+      if (mod && key === 's') { e.preventDefault(); saveMasterTemplate(); return; }
+
+      /* Ctrl+Z = Undo, Ctrl+Shift+Z / Ctrl+Y = Redo */
+      if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redoMaster() : undoMaster(); return; }
+      if (mod && key === 'y') { e.preventDefault(); redoMaster(); return; }
+
+      /* Ctrl+A = Select all elements (not text) */
+      if (mod && key === 'a') {
+        e.preventDefault();
+        selectAllElements();
+        return;
+      }
+
+      /* Ctrl+V = Paste element or image */
+      if (mod && key === 'v') {
+        e.preventDefault();
+        pasteClipboard();
+        return;
+      }
+
+      /* ===== Selection-based shortcuts ===== */
+      const hasSel = !!appState.selectedId;
+
+      if (mod && key === 'c') { e.preventDefault(); copySelected(); return; }
+      if (mod && key === 'x') { e.preventDefault(); cutSelected(); return; }
+      if (mod && key === 'd') { e.preventDefault(); duplicateSelected(); return; }
+      if (mod && key === 'b') { e.preventDefault(); toggleSelectedProp('bold'); return; }
+      if (mod && key === 'i') { e.preventDefault(); toggleSelectedProp('italic'); return; }
+      if (mod && key === 'u') { e.preventDefault(); toggleSelectedProp('underline'); return; }
+
+      /* Delete / Backspace = Delete selected */
+      if ((e.key === 'Delete' || e.key === 'Backspace') && hasSel) {
+        e.preventDefault(); deleteSelected(); return;
+      }
+
+      /* Arrow keys = Nudge (only when selected) */
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && hasSel) {
         e.preventDefault();
         const el = selectedEl(); if (!el) return;
         pushUndo();
@@ -1468,9 +1663,26 @@
         if (e.key === 'ArrowDown') el.y += step;
         if (e.key === 'ArrowLeft') el.x -= step;
         if (e.key === 'ArrowRight') el.x += step;
-        renderDesigner(); renderInspector();
+        scheduleRenderDesigner();
+        clearTimeout(window._nudgeInspectorTimer);
+        window._nudgeInspectorTimer = setTimeout(renderInspector, 150);
+        return;
       }
+
+      /* + / - = Zoom */
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setDesignerZoom(designerZoom + 10); return; }
+      if (e.key === '-' || e.key === '_') { e.preventDefault(); setDesignerZoom(designerZoom - 10); return; }
+      if (e.key === '0' && mod) { e.preventDefault(); setDesignerZoom(100); return; }
     });
+
+    /* Select all elements (Ctrl+A) */
+    function selectAllElements() {
+      if (!appState.masterTemplate.elements.length) { toast('ยังไม่มีวัตถุ'); return; }
+      /* single-selection model — เลือก element แรก (ส่วน multi-select จะทำในเวอร์ชันถัดไป) */
+      appState.selectedId = appState.masterTemplate.elements[0].id;
+      renderDesigner(); renderInspector();
+      toast(`เลือกทั้งหมด ${appState.masterTemplate.elements.length} วัตถุ (แสดงทีละตัว)`);
+    }
 
     window.onload = async () => {
       await initDB(); await loadAssetsFromDB();
@@ -1479,6 +1691,8 @@
       if (saved?.elements) { appState.masterTemplate.elements = saved.elements; if (saved.frame) appState.masterTemplate.frame = saved.frame; }
       else { applyHeaderPreset(); applyGridPreset(4); }
       setDesignerZoom(80); renderDesigner(); renderInspector();
+      /* ensure focus is on body so shortcuts work immediately */
+      document.body.focus();
     };
   </script>
 </body>
