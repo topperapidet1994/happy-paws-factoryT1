@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TpT Worksheet Studio Pro v3.1 — US Letter (8.5in × 11in)</title>
+  <title>TpT Worksheet Studio Pro v3.3 — US Letter (8.5in × 11in)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- FIX v3.1: ใช้ html2canvas + jsPDF แยก (ไม่ใช้ html2pdf.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,34 +41,89 @@
     .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; display: flex; flex-direction: column; }
     .ws-text-content { width: 100%; outline: none; }
 
-    /* Visual Math responsive sizing */
+    /* ============ Visual Math — Redesigned v3.3 ============ */
     .visual-math-box {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--vz-gap, 6px);
-      margin-top: var(--vz-mt, 6px); padding: var(--vz-pad, 6px); background: #f8fafc; border-radius: 10px;
-      border: 1.5px dashed #cbd5e1; width: 100%; flex: 1; min-height: var(--vz-minh, 44px); overflow: hidden;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--vz-gap, 10px);
+      margin-top: var(--vz-mt, 6px);
+      padding: var(--vz-pad, 8px 10px);
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      width: 100%;
+      flex: 1;
+      min-height: var(--vz-minh, 60px);
+      overflow: hidden;
+      box-sizing: border-box;
     }
     .visual-group {
-      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
-      gap: var(--vz-ggap, 3px); padding: var(--vz-gpad, 4px 6px); border-radius: 8px; background: #fff;
-      border: 1.5px solid #e2e8f0; max-width: 44%;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      justify-content: center;
+      gap: var(--vz-ggap, 3px);
+      padding: var(--vz-gpad, 5px 7px);
+      border-radius: 10px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      flex: 1;
+      min-width: 0;
+      max-width: 42%;
+      min-height: 50px;
+      box-sizing: border-box;
     }
     .visual-group.cross-out span, .visual-group.cross-out img {
-      opacity: 0.45; position: relative; text-decoration: line-through;
+      opacity: 0.4;
+      text-decoration: line-through;
     }
     .visual-op {
-      font-weight: 800; color: #0f172a; font-size: var(--vz-op, 20px); padding: 0 2px;
+      font-weight: 800;
+      color: #0f172a;
+      font-size: var(--vz-op, 24px);
+      flex-shrink: 0;
       font-family: 'Fredoka', 'Inter', sans-serif;
+      padding: 0 2px;
     }
-    .visual-icon-img { width: var(--vz-icon, 28px); height: var(--vz-icon, 28px); object-fit: contain; display: block; }
-    .visual-icon-emoji { font-size: var(--vz-icon, 24px); line-height: 1; display: inline-block; }
+    .visual-icon-emoji {
+      font-size: var(--vz-icon, 22px);
+      line-height: 1;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .visual-icon-img {
+      width: var(--vz-icon, 22px);
+      height: var(--vz-icon, 22px);
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
     .visual-group-grid {
-      display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
-      padding: var(--vz-gpad, 4px 6px); background: #fff; border: 1.5px solid #93c5fd; border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 7px;
+      background: #ffffff;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      flex-shrink: 0;
     }
     .visual-frac-bar {
-      display: inline-flex; border: 2px solid #0f172a; border-radius: 6px; overflow: hidden; height: var(--vz-frac-h, 26px);
+      display: inline-flex;
+      border: 2px solid #0f172a;
+      border-radius: 6px;
+      overflow: hidden;
+      height: var(--vz-frac-h, 24px);
+      flex-shrink: 0;
     }
-    .visual-frac-seg { width: var(--vz-frac-w, 18px); height: 100%; border-right: 1px solid #0f172a; }
+    .visual-frac-seg {
+      width: var(--vz-frac-w, 16px);
+      height: 100%;
+      border-right: 1px solid #0f172a;
+    }
     .visual-frac-seg:last-child { border-right: none; }
     .visual-frac-seg.filled { background: #3b82f6; }
 
@@ -124,9 +178,9 @@
     }
     #printContainer { display: none; }
 
-    /* === FIX v3.1: #pdfExportContainer ต้องอยู่ใน viewport (ไม่ใช่ -99999px) === */
+    /* FIX v3.3: #pdfExportContainer — position absolute + bg:#fff (ลบแถบดำ) */
     #pdfExportContainer {
-      position: fixed;
+      position: absolute;
       top: 0;
       left: 0;
       width: 816px;
@@ -135,14 +189,15 @@
       opacity: 0;
       pointer-events: none;
       z-index: -1;
-      background: #fff;
+      background: #ffffff;
     }
     #pdfExportContainer .pdf-page {
       width: 816px;
       height: 1056px;
       position: relative;
       overflow: hidden;
-      background: #fff;
+      background: #ffffff;
+      box-shadow: none !important;
     }
     #pdfExportContainer .ws-el { outline: none !important; }
     #pdfExportContainer .slot-chip,
@@ -177,7 +232,7 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-extrabold text-sm shadow">TpT</div>
       <div class="min-w-0">
-        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v3.1</div>
+        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v3.3</div>
         <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • กด ? เพื่อดูคีย์ลัดทั้งหมด</div>
       </div>
     </div>
@@ -191,7 +246,6 @@
       <button onclick="exportBundleJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden sm:inline-flex">📦 Bundle</button>
       <button onclick="document.getElementById('bundleInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden md:inline-flex">📂 เปิด</button>
       <input id="bundleInput" type="file" accept=".json" class="hidden" onchange="importBundleJson(event)" />
-      <!-- FIX v3.1: Download PDF + Print fallback -->
       <button onclick="downloadPdf('header')" id="hdrDownloadBtn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-bold transition shadow flex items-center gap-1">
         <span>📥</span><span>Download PDF</span>
       </button>
@@ -481,8 +535,11 @@
 
   <script>
     /* =========================================================================
-       TpT Worksheet Studio Pro v3.1
-       FIX: PDF Download ใช้ html2canvas + jsPDF ตรงๆ (render ทีละหน้า)
+       TpT Worksheet Studio Pro v3.3
+       - FIX: PDF iframe sandbox (ลบแถบดำ, ไม่ crop)
+       - FIX: Visual Math grid layout + auto-shrink
+       - FIX: Limit add/sub ≤ 10, mul ≤ 5×6, div ≤ 20÷8
+       - FIX: Q-number ต่อเนื่องข้ามหน้า
        ========================================================================= */
 
     const DB_NAME = 'TpTWorksheetStudioProDB';
@@ -528,6 +585,7 @@
       return { kind: 'emoji', value: '🍎' };
     }
 
+    /* ===== FIX v3.3: Limit เข้มงวด + return null ถ้าเกิน ===== */
     function parseMathExpressionToVisual(text, iconSource = 'emoji_apple') {
       if (!text) return null;
       const clean = text.replace(/^Q\d+\.\s*/i, '').trim();
@@ -535,69 +593,76 @@
         ? { kind: 'asset' }
         : { kind: 'emoji', value: EMOJI_MAP[iconSource] || '🍎' };
 
+      /* fractions (ต้องมี op คั่น) */
       let m = clean.match(/(\d+)\s*\/\s*(\d+)\s*([+\-−])\s*(\d+)\s*\/\s*(\d+)/);
       if (m) {
-        const n1 = Math.min(12, Math.max(1, Number(m[1])));
-        const d1 = Math.min(12, Math.max(1, Number(m[2])));
+        const n1 = Math.min(10, Math.max(1, Number(m[1])));
+        const d1 = Math.min(10, Math.max(1, Number(m[2])));
         const op = m[3] === '-' || m[3] === '−' ? '−' : m[3];
-        const n2 = Math.min(12, Math.max(1, Number(m[4])));
-        const d2 = Math.min(12, Math.max(1, Number(m[5])));
+        const n2 = Math.min(10, Math.max(1, Number(m[4])));
+        const d2 = Math.min(10, Math.max(1, Number(m[5])));
         return { mode: 'fraction', n1, d1, op, n2, d2 };
       }
 
+      /* add/sub/mul/div — ลด limit */
       m = clean.match(/(\d+)\s*([+\-−×x*÷/])\s*(\d+)/);
       if (m) {
         const a = Number(m[1]), b = Number(m[3]);
         const rawOp = m[2];
         if (rawOp === '+') {
-          if (a >= 0 && b >= 0 && a <= 15 && b <= 15) return { mode: 'add', left: a, right: b, iconCfg };
+          if (a >= 0 && b >= 0 && a <= 10 && b <= 10) return { mode: 'add', left: a, right: b, iconCfg };
         } else if (rawOp === '-' || rawOp === '−') {
-          if (a >= 0 && b >= 0 && a <= 15 && b <= 15) return { mode: 'sub', left: a, right: b, iconCfg };
+          if (a >= 0 && b >= 0 && a <= 10 && b <= 10) return { mode: 'sub', left: a, right: b, iconCfg };
         } else if (rawOp === '×' || rawOp === 'x' || rawOp === '*') {
-          if (a >= 1 && b >= 1 && a <= 6 && b <= 8) return { mode: 'mul', groups: a, perGroup: b, iconCfg };
+          if (a >= 1 && b >= 1 && a <= 5 && b <= 6) return { mode: 'mul', groups: a, perGroup: b, iconCfg };
         } else if (rawOp === '÷' || rawOp === '/') {
-          if (b >= 1 && a >= b && a <= 30 && b <= 10 && a % b === 0) {
+          if (b >= 1 && a >= b && a <= 20 && b <= 8 && a % b === 0) {
             return { mode: 'div', total: a, groups: b, iconCfg };
           }
         }
       }
 
+      /* count — ลด limit */
       m = clean.match(/(?:นับ|count|จำนวน)[^\d]*(\d+)/i);
       if (m) {
-        const n = Math.min(20, Number(m[1]));
+        const n = Math.min(12, Number(m[1]));
         if (n > 0) return { mode: 'count', count: n, iconCfg };
       }
       return null;
     }
 
-    function computeVisualStyleVars(el) {
+    /* ===== FIX v3.3: Auto-shrink icon ตาม totalIcons ===== */
+    function computeVisualStyleVars(el, totalIcons = 1) {
       const fs = Number(el.fontSize) || 20;
       const w = Number(el.w) || 340;
       const h = Number(el.h) || 175;
 
-      let icon = Math.round(fs * 1.15);
-      icon = Math.max(14, Math.min(40, icon));
+      let icon = Math.round(fs * 1.05);
+      icon = Math.max(12, Math.min(32, icon));
+
+      /* Auto-shrink ตามจำนวน icon */
+      if (totalIcons > 8) icon = Math.max(10, Math.round(icon * 0.85));
+      if (totalIcons > 12) icon = Math.max(9, Math.round(icon * 0.85));
+      if (totalIcons > 18) icon = Math.max(8, Math.round(icon * 0.8));
 
       const compact = w < 240 || h < 110;
       const tiny = w < 160 || h < 90;
-
       let scale = 1;
       if (tiny) scale = 0.55;
-      else if (compact) scale = 0.72;
-
-      icon = Math.max(10, Math.round(icon * scale));
+      else if (compact) scale = 0.75;
+      icon = Math.max(8, Math.round(icon * scale));
 
       return {
         '--vz-icon': icon + 'px',
-        '--vz-op': Math.max(10, Math.round(fs * 0.9 * scale)) + 'px',
-        '--vz-gap': Math.round(6 * scale) + 'px',
+        '--vz-op': Math.max(12, Math.round(fs * 1.1 * scale)) + 'px',
+        '--vz-gap': Math.round(10 * scale) + 'px',
         '--vz-ggap': Math.round(3 * scale) + 'px',
-        '--vz-pad': `${Math.round(5 * scale)}px ${Math.round(6 * scale)}px`,
-        '--vz-gpad': `${Math.round(3 * scale)}px ${Math.round(5 * scale)}px`,
+        '--vz-pad': `${Math.round(6 * scale)}px ${Math.round(8 * scale)}px`,
+        '--vz-gpad': `${Math.round(4 * scale)}px ${Math.round(6 * scale)}px`,
         '--vz-mt': Math.round(6 * scale) + 'px',
-        '--vz-minh': Math.max(20, Math.round(44 * scale)) + 'px',
-        '--vz-frac-h': Math.max(12, Math.round(26 * scale)) + 'px',
-        '--vz-frac-w': Math.max(8, Math.round(18 * scale)) + 'px'
+        '--vz-minh': Math.max(30, Math.round(60 * scale)) + 'px',
+        '--vz-frac-h': Math.max(14, Math.round(24 * scale)) + 'px',
+        '--vz-frac-w': Math.max(10, Math.round(16 * scale)) + 'px'
       };
     }
 
@@ -613,61 +678,70 @@
       return sp;
     }
 
+    /* ===== FIX v3.3: Visual Math Layout — grid layout, ไม่มี +N marker ===== */
     function renderVisualSpecDOM(spec, el) {
       if (!spec) return null;
       const box = document.createElement('div');
       box.className = 'visual-math-box';
 
       if (el) {
-        const vars = computeVisualStyleVars(el);
+        const totalIcons = (() => {
+          if (spec.mode === 'add' || spec.mode === 'sub') return spec.left + spec.right;
+          if (spec.mode === 'mul') return spec.groups * spec.perGroup;
+          if (spec.mode === 'div') return spec.total;
+          if (spec.mode === 'count') return spec.count;
+          return 1;
+        })();
+        const vars = computeVisualStyleVars(el, totalIcons);
         Object.entries(vars).forEach(([k, v]) => box.style.setProperty(k, v));
       }
 
       const iconCfg = spec.iconCfg || { kind: 'emoji', value: '🍎' };
-      const maxIcons = (el && el.w < 200) ? 8 : 15;
-      const cap = (n) => Math.min(n, maxIcons);
+
+      /* helper: สร้าง group */
+      const makeGroup = (count, opts = {}) => {
+        const g = document.createElement('div');
+        g.className = 'visual-group' + (opts.crossOut ? ' cross-out' : '');
+        for (let i = 0; i < count; i++) g.appendChild(createIconNode(iconCfg, 0));
+        return g;
+      };
 
       if (spec.mode === 'add') {
-        const g1 = document.createElement('div'); g1.className = 'visual-group';
-        for (let i = 0; i < cap(spec.left); i++) g1.appendChild(createIconNode(iconCfg, 0));
-        if (spec.left > maxIcons) { const more = document.createElement('span'); more.className = 'visual-icon-emoji'; more.style.fontSize = '12px'; more.textContent = `+${spec.left - maxIcons}`; g1.appendChild(more); }
+        box.append(makeGroup(spec.left));
         const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '+';
-        const g2 = document.createElement('div'); g2.className = 'visual-group';
-        for (let i = 0; i < cap(spec.right); i++) g2.appendChild(createIconNode(iconCfg, 0));
-        if (spec.right > maxIcons) { const more = document.createElement('span'); more.className = 'visual-icon-emoji'; more.style.fontSize = '12px'; more.textContent = `+${spec.right - maxIcons}`; g2.appendChild(more); }
-        box.append(g1, op, g2);
+        box.appendChild(op);
+        box.appendChild(makeGroup(spec.right));
       } else if (spec.mode === 'sub') {
-        const g1 = document.createElement('div'); g1.className = 'visual-group';
-        for (let i = 0; i < cap(spec.left); i++) g1.appendChild(createIconNode(iconCfg, 0));
+        box.appendChild(makeGroup(spec.left));
         const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '−';
-        const g2 = document.createElement('div'); g2.className = 'visual-group cross-out';
-        for (let i = 0; i < cap(spec.right); i++) g2.appendChild(createIconNode(iconCfg, 0));
-        box.append(g1, op, g2);
+        box.appendChild(op);
+        box.appendChild(makeGroup(spec.right, { crossOut: true }));
       } else if (spec.mode === 'mul') {
         for (let g = 0; g < spec.groups; g++) {
           const grp = document.createElement('div'); grp.className = 'visual-group-grid';
-          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < Math.min(spec.perGroup, maxIcons); i++) row.appendChild(createIconNode(iconCfg, 0));
-          grp.appendChild(row); box.appendChild(grp);
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
+          for (let i = 0; i < spec.perGroup; i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row);
+          box.appendChild(grp);
           if (g < spec.groups - 1) {
-            const op = document.createElement('span'); op.className = 'visual-op'; op.style.fontSize = '15px'; op.textContent = '+';
+            const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '+';
             box.appendChild(op);
           }
         }
       } else if (spec.mode === 'div') {
         const per = Math.floor(spec.total / spec.groups);
         if (per * spec.groups !== spec.total) {
-          const grp = document.createElement('div'); grp.className = 'visual-group-grid';
-          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < cap(spec.total); i++) row.appendChild(createIconNode(iconCfg, 0));
-          grp.appendChild(row); box.appendChild(grp);
+          box.appendChild(makeGroup(spec.total));
           return box;
         }
         for (let g = 0; g < spec.groups; g++) {
           const grp = document.createElement('div'); grp.className = 'visual-group-grid';
-          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
-          for (let i = 0; i < Math.min(per, maxIcons); i++) row.appendChild(createIconNode(iconCfg, 0));
-          grp.appendChild(row); box.appendChild(grp);
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
+          for (let i = 0; i < per; i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row);
+          box.appendChild(grp);
         }
       } else if (spec.mode === 'fraction') {
         const makeBar = (n, d) => {
@@ -686,9 +760,11 @@
         box.appendChild(op);
         box.appendChild(makeBar(spec.n2, spec.d2));
       } else if (spec.mode === 'count') {
-        const g1 = document.createElement('div'); g1.className = 'visual-group'; g1.style.maxWidth = '100%';
-        for (let i = 0; i < cap(spec.count); i++) g1.appendChild(createIconNode(iconCfg, 0));
-        box.appendChild(g1);
+        const g = document.createElement('div');
+        g.className = 'visual-group';
+        g.style.maxWidth = '100%';
+        for (let i = 0; i < spec.count; i++) g.appendChild(createIconNode(iconCfg, 0));
+        box.appendChild(g);
       }
       return box;
     }
@@ -1244,7 +1320,7 @@
           <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-left text-slate-600 space-y-1">
             <div class="font-bold text-slate-800">คีย์ลัด (กด ? ดูทั้งหมด):</div>
             <div>• <b>Ctrl+C/X/V/D</b> คัดลอก/ตัด/วาง/ทำสำเนา</div>
-            <div>• <b>Ctrl+Z/Y</b> Undo/Redo (ใช้ได้แม้ไม่เลือก)</div>
+            <div>• <b>Ctrl+Z/Y</b> Undo/Redo</div>
             <div>• <b>Ctrl+B/I/U</b> หนา/เอียง/ขีด</div>
             <div>• <b>Ctrl+A</b> เลือกวัตถุทั้งหมด</div>
             <div>• <b>Ctrl+S</b> บันทึก</div>
@@ -1348,16 +1424,16 @@
         return { q, a, visualSpec: useVisual ? parseMathExpressionToVisual(q, iconSource) : null };
       }
       if (type === 'counting') {
-        const n = rnd(Math.max(1, min), Math.min(15, Math.max(1, max)));
+        const n = rnd(Math.max(1, min), Math.min(12, Math.max(1, max)));
         return { q: `นับจำนวน: ___`, a: `${n}`, visualSpec: useVisual ? { mode: 'count', count: n, iconCfg } : null };
       }
       let a = rnd(min, max), b = rnd(min, max);
       if (type === 'sub') {
         if (a < b) [a, b] = [b, a];
-        return { q: `${a} − ${b} = ?`, a: `${a - b}`, visualSpec: (useVisual && a <= 15 && b <= 15) ? { mode: 'sub', left: a, right: b, iconCfg } : null };
+        return { q: `${a} − ${b} = ?`, a: `${a - b}`, visualSpec: (useVisual && a <= 10 && b <= 10) ? { mode: 'sub', left: a, right: b, iconCfg } : null };
       }
       if (type === 'mul') {
-        const g = Math.min(6, Math.max(1, a)), p = Math.min(8, Math.max(1, b));
+        const g = Math.min(5, Math.max(1, a)), p = Math.min(6, Math.max(1, b));
         return { q: `${g} × ${p} = ?`, a: `${g * p}`, visualSpec: useVisual ? { mode: 'mul', groups: g, perGroup: p, iconCfg } : null };
       }
       if (type === 'div') {
@@ -1376,36 +1452,47 @@
       }
       if (type === 'missing') return { q: `___ + ${b} = ${a+b}`, a: `${a}`, visualSpec: null };
       if (type === 'pattern') { const s = rnd(min, max), st = rnd(2, 8); return { q: `${s}, ${s+st}, ${s+st*2}, ___`, a: `${s+st*3}`, visualSpec: null }; }
-      return { q: `${a} + ${b} = ?`, a: `${a + b}`, visualSpec: (useVisual && a <= 15 && b <= 15) ? { mode: 'add', left: a, right: b, iconCfg } : null };
+      return { q: `${a} + ${b} = ?`, a: `${a + b}`, visualSpec: (useVisual && a <= 10 && b <= 10) ? { mode: 'add', left: a, right: b, iconCfg } : null };
     }
 
+    /* ===== FIX v3.3: Q-number ต่อเนื่องข้ามหน้า ===== */
     function runGenerator() {
       if (!appState.masterTemplate.elements.length) { toast('กรุณาสร้างหน้าต้นฉบับก่อน'); return; }
       const pageCount = Math.max(1, Math.min(100, Number(document.getElementById('genPagesInput').value) || 10));
       const type = document.getElementById('engineType').value;
-      const min = Number(document.getElementById('rangeMin').value) || 1, max = Math.max(min, Number(document.getElementById('rangeMax').value) || 5);
+      const min = Number(document.getElementById('rangeMin').value) || 1;
+      const max = Math.max(min, Number(document.getElementById('rangeMax').value) || 5);
       const csvLines = document.getElementById('csvBankArea').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const includeKey = document.getElementById('chkGenKey').checked, keyStyle = document.getElementById('keyStyle').value;
+      const includeKey = document.getElementById('chkGenKey').checked;
+      const keyStyle = document.getElementById('keyStyle').value;
       const useVisual = document.getElementById('chkVisualMode').checked;
       const iconSource = document.getElementById('countingSource').value;
-      const ws = [], ks = []; let itemIdx = 0;
+      const ws = [], ks = [];
+      let itemIdx = 0;
+      let globalQNum = 1;
+
       for (let p = 1; p <= pageCount; p++) {
-        const els = deepClone(appState.masterTemplate.elements), anchors = []; let qNum = 1;
+        const els = deepClone(appState.masterTemplate.elements);
+        const anchors = [];
         els.forEach(el => {
           if (el.role === 'question') {
             const it = synthesizeItem(type, min, max, csvLines, itemIdx++, iconSource, useVisual);
-            el.text = `Q${qNum++}. ${it.q}`;
+            el.text = `Q${globalQNum++}. ${it.q}`;
             el.visualSpec = it.visualSpec;
             el.iconSource = iconSource;
             anchors.push({ targetId: el.id, answer: it.a });
-          } else if (el.role === 'pagenum') el.text = `Page ${p}`;
+          } else if (el.role === 'pagenum') {
+            el.text = `Page ${p}`;
+          }
         });
         ws.push({ id: uid(), type: 'worksheet', pageNum: p, elements: els, anchors });
         if (includeKey) ks.push({ id: uid(), type: 'key', pageNum: p, elements: deepClone(els), anchors, overlayMode: keyStyle !== 'clean_end' });
       }
-      appState.generatedPages = !includeKey ? ws : (keyStyle === 'interleave_overlay' ? ws.flatMap((w, i) => [w, ks[i]]) : [...ws, ...ks]);
+      appState.generatedPages = !includeKey ? ws
+        : (keyStyle === 'interleave_overlay' ? ws.flatMap((w, i) => [w, ks[i]]) : [...ws, ...ks]);
       document.getElementById('hdrPageCount').textContent = appState.generatedPages.length;
-      renderGenPreview(); renderExportGrid(); toast(`⚡ สร้างสำเร็จ ${appState.generatedPages.length} หน้า`);
+      renderGenPreview(); renderExportGrid();
+      toast(`⚡ สร้างสำเร็จ ${appState.generatedPages.length} หน้า (${globalQNum - 1} ข้อ)`);
     }
 
     function renderPageThumbnail(page, forceOverlay = false) {
@@ -1464,7 +1551,10 @@
     }
 
     /* =========================================================================
-       FIX v3.1: Direct PDF Download — html2canvas + jsPDF (render ทีละหน้า)
+       FIX v3.3: PDF Download — iframe sandbox
+       - ไม่ปนกันระหว่างหน้า
+       - ไม่มีแถบดำ (iframe มี bg:#fff)
+       - ไม่ crop (iframe 816×1056)
        ========================================================================= */
     async function downloadPdf(source = 'header') {
       const progress = document.getElementById('pdfProgress');
@@ -1473,53 +1563,69 @@
       progressText.textContent = 'กำลังเตรียมหน้า...';
 
       try {
-        /* --- 0) ตรวจ libs --- */
-        if (typeof html2canvas === 'undefined') {
-          throw new Error('html2canvas ไม่ได้โหลด — ตรวจสอบอินเทอร์เน็ต');
-        }
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-          throw new Error('jsPDF ไม่ได้โหลด — ตรวจสอบอินเทอร์เน็ต');
-        }
+        if (typeof html2canvas === 'undefined') throw new Error('html2canvas ไม่ได้โหลด');
+        if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('jsPDF ไม่ได้โหลด');
         const { jsPDF } = window.jspdf;
-        console.log('[PDF] libs loaded OK');
 
-        /* --- 1) pages --- */
         const pages = getRangePages();
-        console.log('[PDF] pages to export:', pages.length);
-        if (!pages.length) {
-          toast('ไม่มีหน้าที่จะ Export');
-          progress.classList.remove('show');
-          return;
-        }
+        if (!pages.length) { toast('ไม่มีหน้าที่จะ Export'); progress.classList.remove('show'); return; }
 
-        const container = document.getElementById('pdfExportContainer');
-        container.innerHTML = '';
-
-        /* --- 2) PDF object --- */
-        const pdf = new jsPDF({
-          unit: 'pt',
-          format: 'letter',
-          orientation: 'portrait',
-          compress: true
-        });
-        const PAGE_W_PT = pdf.internal.pageSize.getWidth();   // 612
-        const PAGE_H_PT = pdf.internal.pageSize.getHeight();  // 792
-        console.log('[PDF] page size pt:', PAGE_W_PT, 'x', PAGE_H_PT);
-
-        /* --- 3) render ทีละหน้า --- */
+        const pdf = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+        const PAGE_W_PT = pdf.internal.pageSize.getWidth();
+        const PAGE_H_PT = pdf.internal.pageSize.getHeight();
         const ov = document.getElementById('chkPreviewOverlay')?.checked || false;
+
+        /* สร้าง iframe ครั้งเดียว */
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'position:fixed;left:0;top:0;width:816px;height:1056px;border:0;opacity:0;pointer-events:none;z-index:-1;';
+        document.body.appendChild(iframe);
+
+        await new Promise(res => { iframe.onload = res; iframe.src = 'about:blank'; });
+        await new Promise(res => setTimeout(res, 50));
+
+        const idoc = iframe.contentDocument;
+        idoc.open();
+        idoc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+          <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=Prompt:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+          <style>
+            * { box-sizing: border-box; }
+            html, body { margin: 0; padding: 0; font-family: 'Inter','Sarabun','Noto Sans Thai',sans-serif; background: #ffffff; }
+            .pdf-page { width: 816px; height: 1056px; position: relative; overflow: hidden; background: #ffffff; }
+            .ws-el { position: absolute; user-select: none; transform-origin: center center; z-index: 20; }
+            .ws-text-body { width: 100%; height: 100%; white-space: pre-wrap; word-break: break-word; overflow: hidden; display: flex; flex-direction: column; }
+            .ws-text-content { width: 100%; }
+            .visual-math-box { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: var(--vz-gap,10px); margin-top: var(--vz-mt,6px); padding: var(--vz-pad,8px 10px); background: #f8fafc; border-radius: 12px; border: 2px solid #e2e8f0; width: 100%; flex: 1; min-height: var(--vz-minh,60px); overflow: hidden; box-sizing: border-box; }
+            .visual-group { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--vz-ggap,3px); padding: var(--vz-gpad,5px 7px); border-radius: 10px; background: #ffffff; border: 2px solid #cbd5e1; flex: 1; min-width: 0; max-width: 42%; min-height: 50px; box-sizing: border-box; }
+            .visual-group.cross-out span, .visual-group.cross-out img { opacity: 0.4; text-decoration: line-through; }
+            .visual-op { font-weight: 800; color: #0f172a; font-size: var(--vz-op,24px); flex-shrink: 0; font-family: 'Fredoka','Inter',sans-serif; padding: 0 2px; }
+            .visual-icon-emoji { font-size: var(--vz-icon,22px); line-height: 1; display: inline-block; flex-shrink: 0; }
+            .visual-icon-img { width: var(--vz-icon,22px); height: var(--vz-icon,22px); object-fit: contain; display: block; flex-shrink: 0; }
+            .visual-group-grid { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 7px; background: #ffffff; border: 2px solid #93c5fd; border-radius: 10px; flex-shrink: 0; }
+            .visual-frac-bar { display: inline-flex; border: 2px solid #0f172a; border-radius: 6px; overflow: hidden; height: var(--vz-frac-h,24px); flex-shrink: 0; }
+            .visual-frac-seg { width: var(--vz-frac-w,16px); height: 100%; border-right: 1px solid #0f172a; }
+            .visual-frac-seg:last-child { border-right: none; }
+            .visual-frac-seg.filled { background: #3b82f6; }
+            .ws-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+            .ws-table td, .ws-table th { border: 1.5px solid #334155; padding: 4px 6px; vertical-align: middle; word-break: break-word; }
+            .ws-table th { background: #f1f5f9; font-weight: 700; }
+            .answer-stamp { position: absolute; color: #dc2626; font-weight: 800; pointer-events: none; z-index: 9100; background: rgba(254,242,242,.92); border: 1.5px solid rgba(220,38,38,.6); border-radius: 6px; padding: 1px 7px; line-height: 1.25; white-space: nowrap; }
+          </style>
+        </head><body><div id="mount"></div></body></html>`);
+        idoc.close();
+
+        try { if (idoc.fonts && idoc.fonts.ready) await idoc.fonts.ready; } catch (e) {}
+        await new Promise(res => setTimeout(res, 300));
+
+        const mount = idoc.getElementById('mount');
 
         for (let i = 0; i < pages.length; i++) {
           const page = pages[i];
           progressText.textContent = `กำลังสร้างหน้า ${i + 1}/${pages.length}...`;
 
-          const sheet = document.createElement('div');
-          sheet.className = 'pdf-page';
-          sheet.style.width = '816px';
-          sheet.style.height = '1056px';
-          sheet.style.background = '#ffffff';
-          sheet.style.position = 'relative';
+          mount.innerHTML = '';
 
+          const sheet = idoc.createElement('div');
+          sheet.className = 'pdf-page';
           appendFrameLayer(sheet, appState.masterTemplate.frame);
 
           const showOverlay = ov || (page.type === 'key' && page.overlayMode);
@@ -1533,14 +1639,8 @@
             if (node._overlayStamp) sheet.appendChild(node._overlayStamp);
           });
 
-          container.innerHTML = '';
-          container.appendChild(sheet);
+          mount.appendChild(sheet);
 
-          /* รอ fonts */
-          if (document.fonts && document.fonts.ready) {
-            try { await document.fonts.ready; } catch (e) {}
-          }
-          /* รอ images */
           const imgs = Array.from(sheet.querySelectorAll('img'));
           await Promise.all(imgs.map(im =>
             im.complete ? Promise.resolve() : new Promise(r => {
@@ -1548,54 +1648,43 @@
               setTimeout(() => r(), 3000);
             })
           ));
-          /* รอ browser paint 2 frames */
+
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-          progressText.textContent = `กำลัง render หน้า ${i + 1}/${pages.length}...`;
-          console.log(`[PDF] rendering page ${i + 1}, sheet rect:`, sheet.getBoundingClientRect());
-
+          /* ✅ FIX v3.3: ไม่ระบุ width/height/windowWidth/windowHeight — ให้ html2canvas ใช้ element size */
           const canvas = await html2canvas(sheet, {
             scale: 2,
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            logging: false,
-            width: 816,
-            height: 1056,
-            scrollX: 0,
-            scrollY: 0,
-            windowWidth: 816,
-            windowHeight: 1056
+            logging: false
           });
 
-          console.log(`[PDF] canvas rendered:`, canvas.width, 'x', canvas.height);
+          console.log(`[PDF] page ${i+1} canvas:`, canvas.width, 'x', canvas.height);
 
           if (canvas.width === 0 || canvas.height === 0) {
             throw new Error(`หน้า ${i + 1}: canvas ว่าง`);
           }
 
           const imgData = canvas.toDataURL('image/jpeg', 0.92);
-          console.log(`[PDF] image data length:`, imgData.length);
 
           if (i > 0) pdf.addPage();
           pdf.addImage(imgData, 'JPEG', 0, 0, PAGE_W_PT, PAGE_H_PT, undefined, 'FAST');
-
-          container.innerHTML = '';
         }
 
-        /* --- save --- */
         progressText.textContent = 'กำลังบันทึกไฟล์...';
         const filename = `tpT-worksheet-${new Date().toISOString().slice(0, 10)}.pdf`;
         pdf.save(filename);
         console.log('[PDF] saved:', filename);
 
+        document.body.removeChild(iframe);
         progress.classList.remove('show');
         toast(`📥 ดาวน์โหลด PDF ${pages.length} หน้าแล้ว`);
       } catch (err) {
         console.error('[PDF] ERROR:', err);
         progress.classList.remove('show');
         toast('❌ สร้าง PDF ไม่สำเร็จ: ' + (err?.message || 'unknown'));
-        alert('PDF Error: ' + (err?.message || 'unknown') + '\n\nตรวจสอบ Console (F12) เพื่อดูรายละเอียด\nหรือลองใช้ปุ่ม 🖨️ Print (fallback)');
+        alert('PDF Error: ' + (err?.message || 'unknown'));
       }
     }
 
@@ -1709,7 +1798,7 @@
       else { applyHeaderPreset(); applyGridPreset(4); }
       setDesignerZoom(80); renderDesigner(); renderInspector();
       document.body.focus();
-      console.log('[App] v3.1 loaded — html2canvas:', typeof html2canvas, 'jsPDF:', typeof window.jspdf?.jsPDF);
+      console.log('[App] v3.3 loaded — html2canvas:', typeof html2canvas, 'jsPDF:', typeof window.jspdf?.jsPDF);
     };
   </script>
 </body>
