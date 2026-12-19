@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TpT Worksheet Studio Pro — US Letter (8.5in × 11in)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=Prompt:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --page-w: 816px; --page-h: 1056px; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Inter', 'Sarabun', 'Noto Sans Thai', sans-serif;
+      background: #e2e8f0; color: #0f172a; overflow: hidden;
+    }
+    .ws-page {
+      width: var(--page-w); height: var(--page-h); background: #fff; position: relative;
+      box-shadow: 0 18px 42px rgba(15,23,42,.16), 0 0 0 1px rgba(15,23,42,.08);
+      overflow: hidden; flex-shrink: 0; transform-origin: top center;
+    }
+    .guide-margins { position: absolute; inset: 48px; border: 1px dashed rgba(37,99,235,.45); pointer-events: none; z-index: 8000; }
+    .guide-grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(to right, rgba(37,99,235,.11) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(37,99,235,.11) 1px, transparent 1px);
+      background-size: 24px 24px; pointer-events: none; z-index: 7990;
+    }
+    .drop-target-highlight { outline: 3px dashed #f59e0b !important; outline-offset: -4px; background: rgba(251,191,36,.08) !important; }
+    .ws-el { position: absolute; cursor: grab; user-select: none; transform-origin: center center; z-index: 20; }
+    .ws-el:active { cursor: grabbing; }
+    .ws-el.is-selected { outline: 2px solid #2563eb; outline-offset: 1px; z-index: 9000; }
+    .ws-el.is-editing { cursor: text !important; user-select: text !important; outline: 2.5px solid #0ea5e9; z-index: 9500 !important; }
+    .ws-el.slot-question:not(.is-selected) { outline: 1.5px dashed #10b981; outline-offset: 1px; }
+    .ws-el.slot-image:not(.is-selected) { outline: 1.5px dashed #f59e0b; outline-offset: 1px; }
+    .ws-el.slot-pagenum:not(.is-selected) { outline: 1.5px dashed #8b5cf6; outline-offset: 1px; }
+    .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; }
+    .slot-chip {
+      position: absolute; top: -20px; left: 0; font-size: 10px; font-weight: 700;
+      padding: 1px 6px; border-radius: 5px 5px 0 0; color: #fff; pointer-events: none; white-space: nowrap; z-index: 9200;
+    }
+    .el-toolbar {
+      position: absolute; top: -36px; right: 0; display: none; gap: 2px;
+      background: #0f172a; color: #fff; padding: 3px 6px; border-radius: 8px; z-index: 9600; white-space: nowrap;
+    }
+    .ws-el.is-selected .el-toolbar { display: flex; }
+    .el-toolbar button { font-size: 11px; padding: 2px 6px; border-radius: 5px; background: transparent; color: #fff; border: 0; cursor: pointer; }
+    .el-toolbar button:hover { background: rgba(255,255,255,.18); }
+    .rh { position: absolute; width: 9px; height: 9px; background: #fff; border: 2px solid #2563eb; border-radius: 2px; display: none; z-index: 9400; }
+    .ws-el.is-selected .rh { display: block; }
+    .rh-nw{top:-5px;left:-5px;cursor:nwse-resize}.rh-n{top:-5px;left:calc(50% - 4.5px);cursor:ns-resize}
+    .rh-ne{top:-5px;right:-5px;cursor:nesw-resize}.rh-e{top:calc(50% - 4.5px);right:-5px;cursor:ew-resize}
+    .rh-se{bottom:-5px;right:-5px;cursor:nwse-resize}.rh-s{bottom:-5px;left:calc(50% - 4.5px);cursor:ns-resize}
+    .rh-sw{bottom:-5px;left:-5px;cursor:nesw-resize}.rh-w{top:calc(50% - 4.5px);left:-5px;cursor:ew-resize}
+    .rot-handle {
+      position: absolute; top: -28px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px;
+      border-radius: 999px; background: #2563eb; color: #fff; font-size: 9px; display: none;
+      align-items: center; justify-content: center; cursor: grab; z-index: 9400;
+    }
+    .ws-el.is-selected .rot-handle { display: flex; }
+    .ws-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+    .ws-table td, .ws-table th { border: 1.5px solid #334155; padding: 4px 6px; outline: none; vertical-align: middle; word-break: break-word; }
+    .ws-table th { background: #f1f5f9; font-weight: 700; }
+    .answer-stamp {
+      position: absolute; color: #dc2626; font-weight: 800; pointer-events: none; z-index: 9100;
+      background: rgba(254,242,242,.92); border: 1.5px solid rgba(220,38,38,.6); border-radius: 6px;
+      padding: 1px 7px; line-height: 1.25; white-space: nowrap;
+    }
+    .thumb-frame {
+      width: 220px; height: 285px; position: relative; overflow: hidden; border-radius: 8px;
+      background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,.12); border: 1px solid #cbd5e1;
+    }
+    .thumb-inner { width: 816px; height: 1056px; transform: scale(0.2696); transform-origin: top left; position: absolute; top: 0; left: 0; pointer-events: none; }
+    .scroll-thin::-webkit-scrollbar { width: 7px; height: 7px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    @page { size: letter portrait; margin: 0; }
+    @media print {
+      html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
+      .no-print { display: none !important; }
+      #printContainer { display: block !important; }
+      .print-page { width: 8.5in !important; height: 11in !important; position: relative !important; overflow: hidden !important; page-break-after: always; break-after: page; background: #fff !important; }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
+      .print-page .ws-el { outline: none !important; }
+      .print-page .slot-chip, .print-page .el-toolbar, .print-page .rh, .print-page .rot-handle, .print-page .guide-margins, .print-page .guide-grid { display: none !important; }
+    }
+    #printContainer { display: none; }
+  </style>
+</head>
+<body class="flex flex-col h-screen">
+  <!-- TOP HEADER -->
+  <header class="no-print bg-slate-900 text-white px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0 z-50">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-extrabold text-sm shadow">TpT</div>
+      <div class="min-w-0">
+        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro</div>
+        <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • พร้อมใช้งาน</div>
+      </div>
+    </div>
+    <nav class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0">
+      <button id="modeBtn-designer" onclick="switchMode('designer')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">1. Master Designer</button>
+      <button id="modeBtn-generator" onclick="switchMode('generator')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">2. Generator (<span id="hdrPageCount">0</span>)</button>
+      <button id="modeBtn-export" onclick="switchMode('export')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">3. Preview & Export</button>
+    </nav>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="saveMasterTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">💾 บันทึกต้นฉบับ</button>
+      <button onclick="exportBundleJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden sm:inline-flex">📦 Bundle</button>
+      <button onclick="document.getElementById('bundleInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden md:inline-flex">📂 เปิด Bundle</button>
+      <input id="bundleInput" type="file" accept=".json" class="hidden" onchange="importBundleJson(event)" />
+      <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow">📥 PDF</button>
+    </div>
+  </header>
+
+  <!-- MODE 1: MASTER DESIGNER -->
+  <section id="mode-designer" class="no-print flex-1 flex flex-col overflow-hidden">
+    <div class="bg-white border-b border-slate-300 px-3 py-1.5 flex items-center gap-2 overflow-x-auto shrink-0 text-xs">
+      <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
+        <button onclick="addTextElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ ข้อความ</button>
+        <button onclick="addQuestionSlot()" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">+ ช่องโจทย์</button>
+        <button onclick="addPageNumSlot()" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold">+ เลขหน้า</button>
+        <button onclick="addRectElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ กรอบ</button>
+        <button onclick="addLineElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ เส้น</button>
+        <button onclick="document.getElementById('tableModal').classList.remove('hidden')" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ ตาราง</button>
+        <button onclick="document.getElementById('helpersModal').classList.remove('hidden')" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold">✨ Helpers</button>
+      </div>
+      <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
+        <button onclick="undoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↩️</button>
+        <button onclick="redoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↪️</button>
+        <button onclick="copySelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📋</button>
+        <button onclick="pasteClipboard()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📌</button>
+        <button onclick="duplicateSelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">⧉</button>
+      </div>
+      <div id="textRibbon" class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
+        <select id="rbFont" onchange="setSelectedProp('fontFamily', this.value)" class="text-xs border border-slate-300 rounded px-1.5 py-1 bg-white">
+          <option value="Sarabun">Sarabun</option><option value="Noto Sans Thai">Noto Sans Thai</option>
+          <option value="Prompt">Prompt</option><option value="Kanit">Kanit</option>
+          <option value="Mali">Mali (ลายมือ)</option><option value="Fredoka">Fredoka (TpT Kids)</option>
+          <option value="Inter">Inter</option><option value="Georgia">Georgia</option>
+        </select>
+        <input id="rbSize" type="number" min="8" max="120" value="20" onchange="setSelectedProp('fontSize', Number(this.value))" class="w-12 text-xs border border-slate-300 rounded px-1 py-1 text-center" />
+        <button onclick="toggleSelectedProp('bold')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 font-bold">B</button>
+        <button onclick="toggleSelectedProp('italic')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 italic">I</button>
+        <button onclick="toggleSelectedProp('underline')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 underline">U</button>
+        <button onclick="toggleSelectedProp('strike')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 line-through">S</button>
+        <button onclick="setSelectedProp('align','left')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">⬅</button>
+        <button onclick="setSelectedProp('align','center')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">↔</button>
+        <button onclick="setSelectedProp('align','right')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">➡</button>
+        <button onclick="toggleListFormat('bullet')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">•≡</button>
+        <button onclick="toggleListFormat('number')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">1.</button>
+        <label class="flex items-center gap-0.5 text-[10px] font-semibold">A <input id="rbColor" type="color" value="#0f172a" onchange="setSelectedProp('color', this.value)" class="w-6 h-6 border-0 bg-transparent cursor-pointer" /></label>
+        <label class="flex items-center gap-0.5 text-[10px] font-semibold">BG <input id="rbBg" type="color" value="#ffffff" onchange="setSelectedProp('bgColor', this.value)" class="w-6 h-6 border-0 bg-transparent cursor-pointer" /></label>
+        <button onclick="clearSelectedFormatting()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold">Tx</button>
+      </div>
+      <button onclick="openFramesModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">🖼️ กรอบต้นแบบ (10+)</button>
+      <div class="flex items-center gap-2 ml-auto shrink-0">
+        <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkGuideMargins" type="checkbox" checked onchange="renderDesigner()" /><span>ขอบ</span></label>
+        <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkSnap" type="checkbox" checked onchange="renderDesigner()" /><span>Snap</span></label>
+        <button onclick="setDesignerZoom(designerZoom - 10)" class="w-6 h-6 rounded border border-slate-300 hover:bg-slate-100 font-bold">-</button>
+        <span id="zoomLabel" class="w-10 text-center font-semibold">80%</span>
+        <button onclick="setDesignerZoom(designerZoom + 10)" class="w-6 h-6 rounded border border-slate-300 hover:bg-slate-100 font-bold">+</button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex overflow-hidden">
+      <aside class="w-64 bg-white border-r border-slate-300 flex flex-col shrink-0 overflow-hidden">
+        <div class="p-3 border-b border-slate-200 bg-amber-50/70">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-amber-950">🖼️ คลังรูปภาพถาวร</h2>
+            <span id="assetCountBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">0</span>
+          </div>
+          <p class="text-[10px] text-amber-800 mt-0.5">ลากรูปไปวางได้ทุกจุด หรือคลิกเพื่อแทรก</p>
+          <button onclick="document.getElementById('assetUploadInput').click()" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ อัปโหลดรูปถาวร</button>
+          <input id="assetUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAssetUpload(event)" />
+        </div>
+        <div id="assetDrawerGrid" class="flex-1 overflow-y-auto scroll-thin p-2.5 grid grid-cols-2 gap-2 content-start"></div>
+      </aside>
+
+      <main id="canvasViewport" class="flex-1 overflow-auto scroll-thin p-7 flex justify-center items-start" onclick="handleCanvasBgClick(event)">
+        <div id="canvasScaleWrap" style="transform-origin: center top; transform: scale(0.8);">
+          <div id="masterSheet" class="ws-page" ondragover="handleSheetDragOver(event)" ondragleave="handleSheetDragLeave(event)" ondrop="handleSheetDrop(event)"></div>
+        </div>
+      </main>
+
+      <aside class="w-72 bg-white border-l border-slate-300 flex flex-col shrink-0 overflow-hidden">
+        <div class="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <h2 class="text-xs font-extrabold text-slate-800">Inspector</h2>
+          <button onclick="clearMasterSheet()" class="text-[11px] text-rose-600 hover:underline font-semibold">ล้างหน้าเปล่า</button>
+        </div>
+        <div id="inspectorPanel" class="flex-1 overflow-y-auto scroll-thin p-3 space-y-3 text-xs"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MODE 2: GENERATOR -->
+  <section id="mode-generator" class="no-print hidden flex-1 overflow-hidden flex flex-col lg:flex-row">
+    <aside class="w-full lg:w-80 bg-white border-r border-slate-300 p-4 space-y-3 overflow-y-auto scroll-thin text-xs shrink-0">
+      <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+        <div class="font-bold text-blue-950 text-sm">⚡ Smart Question Engine</div>
+        <p class="text-[11px] text-blue-800 mt-0.5">สร้างได้สูงสุด 100 หน้า พร้อม Anchor เฉลยทับโจทย์</p>
+      </div>
+      <div>
+        <div class="flex justify-between font-bold text-slate-800 mb-1"><span>จำนวนหน้า (1–100)</span><span id="genPagesLabel" class="text-blue-600">10 หน้า</span></div>
+        <div class="flex items-center gap-2">
+          <input id="genPagesSlider" type="range" min="1" max="100" value="10" oninput="syncPagesInput(this.value)" class="flex-1 accent-blue-600" />
+          <input id="genPagesInput" type="number" min="1" max="100" value="10" oninput="syncPagesInput(this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold" />
+        </div>
+      </div>
+      <div>
+        <label class="font-bold text-slate-800 block mb-1">ประเภทโจทย์อัตโนมัติ</label>
+        <select id="engineType" onchange="toggleEngineInputs()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
+          <option value="add">Math: Addition (บวก)</option>
+          <option value="sub">Math: Subtraction (ลบ)</option>
+          <option value="mul">Math: Multiplication (คูณ)</option>
+          <option value="div">Math: Division (หารลงตัว)</option>
+          <option value="fraction">Math: Fractions (บวกเศษส่วน)</option>
+          <option value="decimal">Math: Decimals (ทศนิยม)</option>
+          <option value="missing">Math: Missing Number</option>
+          <option value="pattern">Patterns / Sequences</option>
+          <option value="logic">Logic Clues</option>
+          <option value="counting">Smart Counting 1:1</option>
+          <option value="visual_add">Visual Addition Groups</option>
+          <option value="csv">Custom Bank / CSV</option>
+        </select>
+      </div>
+      <div id="countingOptionsBox" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+        <div class="font-bold text-emerald-950">โหมดจับคู่ตัวเลข ↔ จำนวนภาพ 1:1</div>
+        <select id="countingSource" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 bg-white">
+          <option value="emoji_apple">🍎 แอปเปิล</option>
+          <option value="emoji_star">⭐ ดาว</option>
+          <option value="emoji_paw">🐾 รอยเท้า</option>
+          <option value="assets">🖼️ คลังรูปถาวร</option>
+        </select>
+        <label class="flex items-center gap-2 font-semibold text-emerald-900 cursor-pointer"><input id="chkShowWordCount" type="checkbox" checked /><span>แสดงคำอ่านจำนวน</span></label>
+      </div>
+      <div id="rangeInputs" class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+        <label>Min <input id="rangeMin" type="number" value="1" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
+        <label>Max <input id="rangeMax" type="number" value="20" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
+      </div>
+      <div id="csvInputBox" class="hidden space-y-1">
+        <label class="font-semibold text-slate-700 block">โจทย์ | เฉลย (บรรทัดละ 1 ข้อ)</label>
+        <textarea id="csvBankArea" rows="5" class="w-full border border-slate-300 rounded-lg p-2 font-mono text-[11px]"></textarea>
+      </div>
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+        <label class="flex items-center justify-between font-bold text-rose-900 cursor-pointer"><span>สร้างหน้าเฉลย</span><input id="chkGenKey" type="checkbox" checked /></label>
+        <select id="keyStyle" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white">
+          <option value="clean_end">Clean Answer Key (แยกท้ายเล่ม)</option>
+          <option value="overlay_end">Overlay Key ท้ายเล่ม</option>
+          <option value="interleave_overlay">สลับ โจทย์ + เฉลยทับ</option>
+        </select>
+      </div>
+      <label class="flex items-center justify-between p-2.5 rounded-lg bg-amber-50 border border-amber-200 font-semibold text-amber-950 cursor-pointer">
+        <span>สลับรูปจากคลังถาวร</span><input id="chkRotateAssets" type="checkbox" checked />
+      </label>
+      <button onclick="runGenerator()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg">⚡ สร้างโจทย์ & ประมวลผลอัตโนมัติ</button>
+    </aside>
+    <main class="flex-1 overflow-y-auto scroll-thin p-6 bg-slate-200">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-800 text-sm">ตัวอย่างผลลัพธ์ (Quick Preview)</h3>
+          <button onclick="switchMode('export')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">ไปหน้า Preflight & Export →</button>
+        </div>
+        <div id="genPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 justify-items-center"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- MODE 3: PREVIEW, PREFLIGHT & EXPORT -->
+  <section id="mode-export" class="no-print hidden flex-1 overflow-hidden flex flex-col">
+    <div class="bg-white border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="ef-all" onclick="setExportFilter('all')" class="px-2.5 py-1 rounded-full bg-blue-600 text-white font-semibold">ทั้งหมด</button>
+        <button id="ef-worksheet" onclick="setExportFilter('worksheet')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">ใบงาน</button>
+        <button id="ef-key" onclick="setExportFilter('key')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">เฉลย</button>
+        <label class="flex items-center gap-1 ml-2">ช่วงหน้า: <input id="exportRange" value="all" oninput="renderExportGrid()" class="w-20 border rounded px-2 py-1" /></label>
+        <label class="flex items-center gap-1 cursor-pointer"><input id="chkPreviewOverlay" type="checkbox" onchange="renderExportGrid()" /><span>พรีวิวเฉลยทับ</span></label>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="runPreflightCheck()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold">🩺 Preflight Check</button>
+        <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">📥 พิมพ์ / บันทึก PDF</button>
+      </div>
+    </div>
+    <div id="preflightBanner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-950"></div>
+    <main class="flex-1 overflow-y-auto scroll-thin p-6 bg-slate-200">
+      <div id="exportGrid" class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 justify-items-center"></div>
+    </main>
+  </section>
+
+  <!-- FRAMES MODAL -->
+  <div id="framesModal" class="no-print fixed inset-0 bg-slate-900/60 z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-5 space-y-4 text-xs max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <div><h3 class="font-extrabold text-sm text-slate-900">🖼️ กรอบต้นแบบใบงาน (10 Built-in Frames)</h3><p class="text-[11px] text-slate-500">เลือกกรอบหรืออัปโหลด PNG/SVG เก็บใน IndexedDB</p></div>
+        <button onclick="document.getElementById('framesModal').classList.add('hidden')" class="text-xl font-bold text-slate-400">×</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+        <div class="flex items-center gap-2">
+          <button onclick="document.getElementById('customFrameInput').click()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold">+ อัปโหลดกรอบใหม่</button>
+          <input id="customFrameInput" type="file" accept="image/png,image/svg+xml,image/webp" multiple class="hidden" onchange="handleCustomFrameUpload(event)" />
+          <button onclick="applyMasterFrame('none')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 font-semibold">ไม่ใช้กรอบ</button>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1">Inset <input id="frameInsetInput" type="number" min="0" max="60" value="18" onchange="updateFrameSettings()" class="w-14 border rounded px-1.5 py-0.5 bg-white" /></label>
+          <label class="flex items-center gap-1">Opacity <input id="frameOpacityInput" type="range" min="0.1" max="1" step="0.05" value="1" oninput="updateFrameSettings()" class="w-20" /></label>
+        </div>
+      </div>
+      <div id="framesGrid" class="flex-1 overflow-y-auto scroll-thin grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 p-1"></div>
+    </div>
+  </div>
+
+  <!-- HELPERS MODAL -->
+  <div id="helpersModal" class="no-print fixed inset-0 bg-slate-900/60 z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h3 class="font-extrabold text-sm text-slate-900">✨ ตัวช่วยสร้างใบงาน</h3>
+        <button onclick="closeHelpersModal()" class="text-xl font-bold text-slate-400">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="applyHeaderPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-blue-50 text-left"><div class="font-bold">📝 Name / Date / Score</div></button>
+        <button onclick="applyFooterPagePreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-violet-50 text-left"><div class="font-bold">📄 เลขหน้าอัตโนมัติ</div></button>
+        <button onclick="applyWritingLinesPreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-emerald-50 text-left"><div class="font-bold">✏️ เส้นบรรทัดเขียนตอบ</div></button>
+        <button onclick="applyBadgePreset()" class="p-3 rounded-xl border border-slate-200 hover:bg-amber-50 text-left"><div class="font-bold">🏷️ ป้ายหัวข้อ</div></button>
+      </div>
+      <div>
+        <div class="font-bold text-slate-800 mb-2">Auto-Grid Question Frames</div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <button onclick="applyGridPreset(1)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">1 ช่อง</button>
+          <button onclick="applyGridPreset(2)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">2 ช่อง</button>
+          <button onclick="applyGridPreset(4)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">4 ช่อง</button>
+          <button onclick="applyGridPreset(6)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">6 ช่อง</button>
+          <button onclick="applyGridPreset(9)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">9 ช่อง</button>
+          <button onclick="applyGridPreset(12)" class="py-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white font-bold">12 ช่อง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE MODAL -->
+  <div id="tableModal" class="no-print fixed inset-0 bg-slate-900/50 z-[10000] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-4 space-y-3 text-xs">
+      <h3 class="font-bold text-sm">⊞ แทรกตาราง</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <label>แถว <input id="tblRows" type="number" min="1" max="15" value="4" class="w-full border rounded px-2 py-1 mt-1" /></label>
+        <label>คอลัมน์ <input id="tblCols" type="number" min="1" max="10" value="3" class="w-full border rounded px-2 py-1 mt-1" /></label>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="document.getElementById('tableModal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border">ยกเลิก</button>
+        <button onclick="createTableElement()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">แทรก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-2xl pointer-events-none transition-opacity z-[10050] opacity-0"></div>
+  <div id="printContainer"></div>
+
+  <script>
+    const DB_NAME = 'TpTWorksheetStudioProDB';
+    let dbConn = null, designerZoom = 80;
+    const undoStack = [], redoStack = [];
+    const uid = () => 'el_' + Math.random().toString(36).slice(2, 10);
+    const deepClone = (v) => JSON.parse(JSON.stringify(v));
+    const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+
+    const appState = {
+      mode: 'designer',
+      masterTemplate: { id: 'master_default', elements: [], frame: { presetId: 'classic_double', customSrc: '', inset: 18, opacity: 1 } },
+      assetLibrary: [], customFrames: [], clipboard: null, generatedPages: [],
+      selectedId: null, editingId: null, exportFilter: 'all'
+    };
+
+    const BUILTIN_FRAMES = [
+      { id: 'classic_double', name: '1. Classic Double Line', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056"><rect x="18" y="18" width="780" height="1020" rx="14" fill="none" stroke="#0f172a" stroke-width="5"/><rect x="30" y="30" width="756" height="996" rx="8" fill="none" stroke="#334155" stroke-width="2"/></svg>` },
+      { id: 'rounded_classroom', name: '2. Rounded Classroom', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056"><rect x="20" y="20" width="776" height="1016" rx="36" fill="none" stroke="#2563eb" stroke-width="7"/></svg>` },
+      { id: 'paw_tpt', name: '3. Paw Print TpT', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056"><rect x="22" y="22" width="772" height="1012" rx="18" fill="none" stroke="#d97706" stroke-width="4" stroke-dasharray="18 12"/></svg>` },
+      { id: 'dotted_primary', name: '4. Dotted Primary', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056"><rect x="20" y="20" width="776" height="1016" rx="12" fill="none" stroke="#059669" stroke-width="6" stroke-dasharray="2 14"/></svg>` },
+      { id: 'corner_brackets', name: '5. Corner Brackets', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056" fill="none" stroke="#1e293b" stroke-width="8"><path d="M24 96 V24 H96"/><path d="M720 24 H792 V96"/><path d="M24 960 V1032 H96"/><path d="M792 960 V1032 H720"/></svg>` }
+    ];
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('opacity-0');
+      clearTimeout(toast._tm); toast._tm = setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 2);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('assets')) d.createObjectStore('assets', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('templates')) d.createObjectStore('templates', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('frames')) d.createObjectStore('frames', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { dbConn = e.target.result; resolve(dbConn); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+    const dbPut = (store, item) => new Promise((res) => { const tx = dbConn.transaction(store, 'readwrite'); tx.objectStore(store).put(item); tx.oncomplete = () => res(true); });
+    const dbGet = (store, key) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+    const dbAll = (store) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
+    const dbDel = (store, key) => new Promise((res) => { const tx = dbConn.transaction(store, 'readwrite'); tx.objectStore(store).delete(key); tx.oncomplete = () => res(true); });
+
+    const selectedEl = () => appState.masterTemplate.elements.find(e => e.id === appState.selectedId) || null;
+    function pushUndo() { undoStack.push(deepClone(appState.masterTemplate)); if (undoStack.length > 40) undoStack.shift(); redoStack.length = 0; }
+    function undoMaster() { if (!undoStack.length) return; redoStack.push(deepClone(appState.masterTemplate)); appState.masterTemplate = undoStack.pop(); renderDesigner(); renderInspector(); }
+    function redoMaster() { if (!redoStack.length) return; undoStack.push(deepClone(appState.masterTemplate)); appState.masterTemplate = redoStack.pop(); renderDesigner(); renderInspector(); }
+
+    function switchMode(mode) {
+      appState.mode = mode;
+      ['designer', 'generator', 'export'].forEach(m => {
+        document.getElementById('mode-' + m).classList.toggle('hidden', m !== mode);
+        document.getElementById('modeBtn-' + m).className = m === mode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      });
+      if (mode === 'designer') { renderDesigner(); renderInspector(); }
+      if (mode === 'generator') renderGenPreview();
+      if (mode === 'export') renderExportGrid();
+    }
+
+    function setDesignerZoom(z) {
+      designerZoom = Math.max(40, Math.min(140, z));
+      document.getElementById('zoomLabel').textContent = designerZoom + '%';
+      document.getElementById('canvasScaleWrap').style.transform = `scale(${designerZoom / 100})`;
+    }
+
+    function setSelectedProp(k, v) { const el = selectedEl(); if (!el) return; pushUndo(); el[k] = v; renderDesigner(); renderInspector(); }
+    function toggleSelectedProp(k) { const el = selectedEl(); if (!el) return; pushUndo(); el[k] = !el[k]; renderDesigner(); renderInspector(); }
+    function setAnchor(k, v) { const el = selectedEl(); if (!el) return; pushUndo(); el.answerAnchor = el.answerAnchor || { dx: 12, dy: 40, fontSize: 18 }; el.answerAnchor[k] = Number(v); renderInspector(); }
+
+    function addTextElement(text = 'พิมพ์ข้อความ...', opts = {}) {
+      pushUndo();
+      const el = { id: uid(), type: 'text', role: 'static', x: 96, y: 180, w: 320, h: 70, fontFamily: 'Sarabun', fontSize: 22, bold: true, color: '#0f172a', bgColor: 'transparent', borderWidth: 0, borderColor: '#1e293b', opacity: 1, text, answerAnchor: { dx: 12, dy: 40, fontSize: 18 }, ...opts };
+      appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector();
+    }
+    function addQuestionSlot(x = 60, y = 180, w = 340, h = 150) { addTextElement('Q1. ____ + ____ = ____', { role: 'question', x, y, w, h, bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12 }); }
+    function addPageNumSlot() { addTextElement('Page 1', { role: 'pagenum', x: 650, y: 1002, w: 118, h: 32, fontSize: 13, align: 'right' }); }
+    function addRectElement() { pushUndo(); const el = { id: uid(), type: 'rect', x: 48, y: 48, w: 720, h: 960, bgColor: 'transparent', borderWidth: 2, borderColor: '#1e293b', borderRadius: 12, opacity: 1 }; appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector(); }
+    function addLineElement() { pushUndo(); const el = { id: uid(), type: 'line', x: 60, y: 500, w: 696, h: 20, borderWidth: 2, borderColor: '#1e293b', opacity: 1 }; appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector(); }
+    function createTableElement() {
+      const r = Math.max(1, Math.min(15, Number(document.getElementById('tblRows').value) || 4));
+      const c = Math.max(1, Math.min(10, Number(document.getElementById('tblCols').value) || 3));
+      const data = Array.from({ length: r }, (_, ri) => Array.from({ length: c }, (_, ci) => ri === 0 ? `Col ${ci + 1}` : ''));
+      pushUndo();
+      const el = { id: uid(), type: 'table', x: 60, y: 200, w: 696, h: r * 44, fontSize: 15, data, opacity: 1 };
+      appState.masterTemplate.elements.push(el); appState.selectedId = el.id;
+      document.getElementById('tableModal').classList.add('hidden');
+      renderDesigner(); renderInspector();
+    }
+
+    function closeHelpersModal() { document.getElementById('helpersModal').classList.add('hidden'); }
+    function applyHeaderPreset() { addTextElement('Name: _______________________   Date: _____________   Score: ____/____', { x: 48, y: 48, w: 720, h: 44, fontSize: 15, bgColor: '#f8fafc', borderWidth: 1.5, borderRadius: 10 }); closeHelpersModal(); }
+    function applyFooterPagePreset() { addPageNumSlot(); closeHelpersModal(); }
+    function applyWritingLinesPreset() { addTextElement('____________________________________________________________\n____________________________________________________________\n____________________________________________________________', { x: 60, y: 780, w: 696, h: 140, fontSize: 18, lineHeight: 2.1 }); closeHelpersModal(); }
+    function applyBadgePreset() { addTextElement('FUN WORKSHEET', { x: 48, y: 104, w: 240, h: 46, fontSize: 22, align: 'center', bgColor: '#fef3c7', borderWidth: 2, borderColor: '#d97706', borderRadius: 12 }); closeHelpersModal(); }
+    function applyGridPreset(count) {
+      pushUndo();
+      const cols = count <= 2 ? count : (count <= 6 ? 2 : 3);
+      const rows = Math.ceil(count / cols);
+      const gap = 18, startX = 48, startY = 170, totalW = 720, totalH = 800;
+      const w = Math.floor((totalW - gap * (cols - 1)) / cols);
+      const h = Math.floor((totalH - gap * (rows - 1)) / rows);
+      for (let i = 0; i < count; i++) {
+        const r = Math.floor(i / cols), c = i % cols;
+        appState.masterTemplate.elements.push({ id: uid(), type: 'text', role: 'question', x: startX + c * (w + gap), y: startY + r * (h + gap), w, h, fontFamily: 'Sarabun', fontSize: 22, bold: true, color: '#0f172a', bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12, opacity: 1, text: `Q${i + 1}. ____ + ____ = ____`, answerAnchor: { dx: 16, dy: 64, fontSize: 20 } });
+      }
+      closeHelpersModal(); renderDesigner(); toast(`สร้าง Auto-Grid ${count} ช่องแล้ว`);
+    }
+
+    async function handleAssetUpload(e) {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+        const item = { id: 'asset_' + Math.random().toString(36).slice(2, 9), name: f.name, dataUrl };
+        await dbPut('assets', item); appState.assetLibrary.unshift(item);
+      }
+      renderAssetDrawer(); e.target.value = '';
+    }
+    async function loadAssetsFromDB() { appState.assetLibrary = await dbAll('assets'); renderAssetDrawer(); }
+    function renderAssetDrawer() {
+      const grid = document.getElementById('assetDrawerGrid');
+      document.getElementById('assetCountBadge').textContent = appState.assetLibrary.length;
+      grid.innerHTML = '';
+      if (!appState.assetLibrary.length) { grid.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-8 text-[11px]">ยังไม่มีรูปในคลังถาวร</div>'; return; }
+      appState.assetLibrary.forEach(a => {
+        const card = document.createElement('div');
+        card.className = 'border border-slate-200 rounded-lg p-1.5 bg-slate-50 cursor-grab relative group';
+        card.draggable = true;
+        card.ondragstart = (ev) => ev.dataTransfer.setData('text/asset-id', a.id);
+        card.onclick = () => insertAssetToCanvas(a);
+        card.innerHTML = `<img src="${a.dataUrl}" class="h-16 w-full object-contain bg-white rounded" /><div class="text-[10px] truncate mt-1 font-semibold">${a.name}</div>`;
+        grid.appendChild(card);
+      });
+    }
+    function insertAssetToCanvas(asset, x = 140, y = 220) {
+      pushUndo();
+      const el = { id: uid(), type: 'image', role: 'image', x, y, w: 180, h: 180, src: asset.dataUrl, assetId: asset.id, fit: 'contain', lockAspect: true, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, opacity: 1 };
+      appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector();
+    }
+    function handleSheetDragOver(e) { e.preventDefault(); document.getElementById('masterSheet').classList.add('drop-target-highlight'); }
+    function handleSheetDragLeave() { document.getElementById('masterSheet').classList.remove('drop-target-highlight'); }
+    function handleSheetDrop(e) {
+      e.preventDefault(); handleSheetDragLeave();
+      const id = e.dataTransfer.getData('text/asset-id');
+      const asset = appState.assetLibrary.find(a => a.id === id);
+      if (!asset) return;
+      const rect = document.getElementById('masterSheet').getBoundingClientRect();
+      const s = designerZoom / 100;
+      insertAssetToCanvas(asset, Math.round((e.clientX - rect.left) / s - 90), Math.round((e.clientY - rect.top) / s - 90));
+    }
+
+    function frameToDataUrl(svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+    function openFramesModal() { document.getElementById('framesModal').classList.remove('hidden'); renderFramesGrid(); }
+    function renderFramesGrid() {
+      const grid = document.getElementById('framesGrid');
+      const cur = appState.masterTemplate.frame?.presetId;
+      grid.innerHTML = '';
+      [...appState.customFrames.map(c => ({ id: c.id, name: 'Custom: ' + c.name, src: c.dataUrl })), ...BUILTIN_FRAMES.map(b => ({ id: b.id, name: b.name, src: frameToDataUrl(b.svg) }))].forEach(f => {
+        const btn = document.createElement('button');
+        btn.className = `p-2 rounded-xl border text-left ${cur === f.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:border-blue-400'}`;
+        btn.onclick = () => applyMasterFrame(f.id, f.id.startsWith('frame_') ? f.src : '');
+        btn.innerHTML = `<div class="h-24 bg-slate-50 rounded-lg flex items-center justify-center mb-1.5"><img src="${f.src}" class="max-h-full max-w-full object-contain"/></div><div class="font-bold truncate">${f.name}</div>`;
+        grid.appendChild(btn);
+      });
+    }
+    async function handleCustomFrameUpload(e) {
+      for (const file of Array.from(e.target.files || [])) {
+        const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+        const item = { id: 'frame_' + Math.random().toString(36).slice(2, 9), name: file.name, dataUrl };
+        await dbPut('frames', item); appState.customFrames.unshift(item);
+      }
+      renderFramesGrid(); e.target.value = '';
+    }
+    function applyMasterFrame(presetId, customSrc = '') {
+      pushUndo();
+      const prev = appState.masterTemplate.frame || { inset: 18, opacity: 1 };
+      appState.masterTemplate.frame = { presetId, customSrc, inset: prev.inset ?? 18, opacity: prev.opacity ?? 1 };
+      renderDesigner(); renderFramesGrid();
+    }
+    function updateFrameSettings() {
+      const f = appState.masterTemplate.frame;
+      f.inset = Number(document.getElementById('frameInsetInput').value) || 0;
+      f.opacity = Number(document.getElementById('frameOpacityInput').value) || 1;
+      renderDesigner();
+    }
+    function appendFrameLayer(container, frameCfg) {
+      if (!frameCfg || frameCfg.presetId === 'none') return;
+      const bf = BUILTIN_FRAMES.find(b => b.id === frameCfg.presetId);
+      const src = frameCfg.customSrc || (bf ? frameToDataUrl(bf.svg) : '');
+      if (!src) return;
+      const img = document.createElement('img');
+      img.src = src;
+      const inset = frameCfg.inset ?? 18;
+      img.style.cssText = `position:absolute;inset:${inset}px;width:calc(100% - ${inset*2}px);height:calc(100% - ${inset*2}px);object-fit:fill;pointer-events:none;z-index:5;opacity:${frameCfg.opacity ?? 1};`;
+      container.appendChild(img);
+    }
+
+    function copySelected() { const el = selectedEl(); if (el) { appState.clipboard = deepClone(el); toast('📋 คัดลอกแล้ว'); } }
+    function pasteClipboard() { if (!appState.clipboard) return; pushUndo(); const cp = deepClone(appState.clipboard); cp.id = uid(); cp.x += 24; cp.y += 24; appState.masterTemplate.elements.push(cp); appState.selectedId = cp.id; renderDesigner(); renderInspector(); }
+    function duplicateSelected() { const el = selectedEl(); if (!el) return; pushUndo(); const cp = deepClone(el); cp.id = uid(); cp.x += 22; cp.y += 22; appState.masterTemplate.elements.push(cp); appState.selectedId = cp.id; renderDesigner(); renderInspector(); }
+    function deleteSelected() { if (!appState.selectedId) return; pushUndo(); appState.masterTemplate.elements = appState.masterTemplate.elements.filter(e => e.id !== appState.selectedId); appState.selectedId = null; appState.editingId = null; renderDesigner(); renderInspector(); }
+    function bringToFront() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.push(it); renderDesigner(); }
+    function sendToBack() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.unshift(it); renderDesigner(); }
+    function clearMasterSheet() { pushUndo(); appState.masterTemplate.elements = []; appState.selectedId = null; renderDesigner(); renderInspector(); }
+    function toggleListFormat(kind) { const el = selectedEl(); if (!el || el.type !== 'text') return; pushUndo(); el.text = (el.text || '').split('\n').map((l, i) => (kind === 'bullet' ? '• ' : `${i+1}. `) + l.replace(/^([•\-\d]+[.)]\s*)/, '')).join('\n'); renderDesigner(); }
+    function clearSelectedFormatting() { const el = selectedEl(); if (!el || el.type !== 'text') return; pushUndo(); Object.assign(el, { bold: false, italic: false, underline: false, strike: false, align: 'left', color: '#0f172a', bgColor: 'transparent' }); renderDesigner(); }
+
+    let pointerCtx = null;
+    function beginPointerOp(e, el, mode) {
+      if (appState.editingId === el.id) return;
+      e.stopPropagation(); appState.selectedId = el.id;
+      const rect = document.getElementById('masterSheet').getBoundingClientRect();
+      pointerCtx = { mode, el, startX: e.clientX, startY: e.clientY, ox: el.x, oy: el.y, ow: el.w, oh: el.h, cx: rect.left + (el.x + el.w/2)*(designerZoom/100), cy: rect.top + (el.y + el.h/2)*(designerZoom/100), scale: designerZoom/100, moved: false };
+      renderDesigner(); renderInspector();
+      window.addEventListener('pointermove', onPointerMove); window.addEventListener('pointerup', onPointerUp);
+    }
+    const snap = (v) => (document.getElementById('chkSnap').checked ? Math.round(v/12)*12 : Math.round(v));
+    function onPointerMove(e) {
+      if (!pointerCtx) return;
+      const { mode, el, startX, startY, ox, oy, ow, oh, cx, cy, scale } = pointerCtx;
+      const dx = (e.clientX - startX) / scale, dy = (e.clientY - startY) / scale;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) pointerCtx.moved = true;
+      if (mode === 'move') { el.x = snap(ox + dx); el.y = snap(oy + dy); }
+      else if (mode === 'rotate') { el.rotation = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90); }
+      else {
+        if (mode.includes('e')) el.w = Math.max(24, snap(ow + dx));
+        if (mode.includes('s')) el.h = Math.max(16, snap(oh + dy));
+        if (mode.includes('w')) { const nw = Math.max(24, snap(ow - dx)); el.x = snap(ox + (ow - nw)); el.w = nw; }
+        if (mode.includes('n')) { const nh = Math.max(16, snap(oh - dy)); el.y = snap(oy + (oh - nh)); el.h = nh; }
+      }
+      renderDesigner();
+    }
+    function onPointerUp() { if (!pointerCtx) return; const moved = pointerCtx.moved; pointerCtx = null; window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('pointerup', onPointerUp); if (moved) { pushUndo(); renderInspector(); } }
+    function handleCanvasBgClick(e) { if (e.target.id === 'canvasViewport' || e.target.id === 'masterSheet') { appState.selectedId = null; appState.editingId = null; renderDesigner(); renderInspector(); } }
+
+    function enterTextEditMode(el, node, bodyDiv) {
+      appState.selectedId = el.id; appState.editingId = el.id; node.classList.add('is-editing'); bodyDiv.contentEditable = 'true'; bodyDiv.focus();
+    }
+    function focusEditSelected() {
+      const el = selectedEl(); if (!el || el.type !== 'text') return;
+      const idx = appState.masterTemplate.elements.findIndex(e => e.id === el.id);
+      const body = document.querySelectorAll('#masterSheet .ws-el')[idx]?.querySelector('.ws-text-body');
+      if (body) enterTextEditMode(el, body.parentElement, body);
+    }
+
+    function buildElementDOM(el, opts = {}) {
+      const { interactive = false, overlays = [] } = opts;
+      const node = document.createElement('div');
+      node.className = 'ws-el';
+      node.style.cssText = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;opacity:${el.opacity ?? 1};transform:rotate(${el.rotation || 0}deg);`;
+      if (interactive) {
+        if (el.id === appState.selectedId) node.classList.add('is-selected');
+        if (el.id === appState.editingId) node.classList.add('is-editing');
+        if (el.role === 'question') node.classList.add('slot-question');
+        if (el.role === 'image') node.classList.add('slot-image');
+        if (el.role === 'pagenum') node.classList.add('slot-pagenum');
+      }
+      if (el.type === 'text') {
+        node.style.backgroundColor = el.bgColor || 'transparent';
+        node.style.borderRadius = (el.borderRadius || 0) + 'px';
+        if (el.borderWidth > 0) node.style.border = `${el.borderWidth}px solid ${el.borderColor || '#1e293b'}`;
+        const body = document.createElement('div');
+        body.className = 'ws-text-body';
+        body.style.cssText = `font-family:'${el.fontFamily||'Sarabun'}',sans-serif;font-size:${el.fontSize||20}px;line-height:${el.lineHeight||1.35};font-weight:${el.bold?700:400};font-style:${el.italic?'italic':'normal'};text-decoration:${[el.underline?'underline':'',el.strike?'line-through':''].filter(Boolean).join(' ')||'none'};text-align:${el.align||'left'};color:${el.color||'#0f172a'};padding:6px 8px;`;
+        body.innerText = el.text ?? '';
+        if (interactive) {
+          body.ondblclick = (e) => { e.stopPropagation(); pushUndo(); enterTextEditMode(el, node, body); };
+          body.oninput = () => { el.text = body.innerText; };
+          body.onblur = () => { appState.editingId = null; body.contentEditable = 'false'; node.classList.remove('is-editing'); };
+        }
+        node.appendChild(body);
+        if (Array.isArray(el.visualItems) && el.visualItems.length) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px;';
+          el.visualItems.forEach(item => {
+            if (item.kind === 'img') { const im = document.createElement('img'); im.src = item.src; im.style.cssText = 'width:34px;height:34px;object-fit:contain;'; row.appendChild(im); }
+            else { const sp = document.createElement('span'); sp.textContent = item.value; sp.style.fontSize = '26px'; row.appendChild(sp); }
+          });
+          node.appendChild(row);
+        }
+      } else if (el.type === 'image') {
+        node.style.overflow = 'hidden'; node.style.borderRadius = (el.borderRadius || 0) + 'px';
+        if (el.borderWidth > 0) node.style.border = `${el.borderWidth}px solid ${el.borderColor || '#cbd5e1'}`;
+        const img = document.createElement('img'); img.src = el.src || ''; img.style.cssText = `width:100%;height:100%;object-fit:${el.fit||'contain'};pointer-events:none;transform:scale(${el.flipX?-1:1},${el.flipY?-1:1});`;
+        node.appendChild(img);
+      } else if (el.type === 'rect') {
+        node.style.cssText += `background-color:${el.bgColor||'transparent'};border:${el.borderWidth??2}px solid ${el.borderColor||'#1e293b'};border-radius:${el.borderRadius||0}px;`;
+      } else if (el.type === 'line') {
+        node.style.display = 'flex'; node.style.alignItems = 'center';
+        const bar = document.createElement('div'); bar.style.cssText = `width:100%;border-top:${el.borderWidth||2}px solid ${el.borderColor||'#1e293b'};`; node.appendChild(bar);
+      } else if (el.type === 'table') {
+        const tbl = document.createElement('table'); tbl.className = 'ws-table'; tbl.style.fontSize = (el.fontSize || 15) + 'px';
+        (el.data || []).forEach((row, r) => {
+          const tr = document.createElement('tr');
+          row.forEach((val, c) => { const cell = document.createElement(r === 0 ? 'th' : 'td'); cell.innerText = val; if (interactive) { cell.contentEditable = 'true'; cell.onmousedown = e => e.stopPropagation(); cell.oninput = () => { el.data[r][c] = cell.innerText; }; } tr.appendChild(cell); });
+          tbl.appendChild(tr);
+        });
+        node.appendChild(tbl);
+      }
+      if (interactive) {
+        const chipMap = { question: ['Question + Anchor', '#10b981'], image: ['Image Slot', '#f59e0b'], pagenum: ['Page #', '#8b5cf6'] };
+        if (chipMap[el.role]) { const ch = document.createElement('div'); ch.className = 'slot-chip'; ch.style.background = chipMap[el.role][1]; ch.textContent = chipMap[el.role][0]; node.appendChild(ch); }
+        const tb = document.createElement('div'); tb.className = 'el-toolbar';
+        tb.innerHTML = `${el.type==='text'?`<button onclick="event.stopPropagation();focusEditSelected()">✏️</button>`:''}<button onclick="event.stopPropagation();duplicateSelected()">⧉</button><button onclick="event.stopPropagation();bringToFront()">▲</button><button onclick="event.stopPropagation();sendToBack()">▼</button><button onclick="event.stopPropagation();deleteSelected()">✕</button>`;
+        node.appendChild(tb);
+        node.onpointerdown = (e) => { if (!e.target.classList.contains('rh') && !e.target.classList.contains('rot-handle') && !e.target.closest('.el-toolbar')) beginPointerOp(e, el, 'move'); };
+        const rot = document.createElement('div'); rot.className = 'rot-handle'; rot.textContent = '↻'; rot.onpointerdown = e => beginPointerOp(e, el, 'rotate'); node.appendChild(rot);
+        ['nw','n','ne','e','se','s','sw','w'].forEach(dir => { const h = document.createElement('div'); h.className = `rh rh-${dir}`; h.onpointerdown = e => beginPointerOp(e, el, dir); node.appendChild(h); });
+      }
+      overlays.forEach(ov => {
+        const st = document.createElement('div'); st.className = 'answer-stamp';
+        st.style.left = (el.x + (el.answerAnchor?.dx ?? 12)) + 'px';
+        st.style.top = (el.y + (el.answerAnchor?.dy ?? 40)) + 'px';
+        st.style.fontSize = (el.answerAnchor?.fontSize ?? 18) + 'px';
+        st.textContent = `ANS: ${ov.answer}`;
+        node._overlayStamp = st;
+      });
+      return node;
+    }
+
+    function renderDesigner() {
+      const sheet = document.getElementById('masterSheet'); sheet.innerHTML = '';
+      appendFrameLayer(sheet, appState.masterTemplate.frame);
+      if (document.getElementById('chkSnap').checked) { const g = document.createElement('div'); g.className = 'guide-grid'; sheet.appendChild(g); }
+      if (document.getElementById('chkGuideMargins').checked) { const m = document.createElement('div'); m.classList.append ? m.classList.add('guide-margins') : null; sheet.appendChild(m); }
+      appState.masterTemplate.elements.forEach(el => sheet.appendChild(buildElementDOM(el, { interactive: true })));
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById('inspectorPanel'), el = selectedEl();
+      if (!el) { panel.innerHTML = '<div class="text-center text-slate-400 py-12">คลิกเลือกวัตถุบนหน้ากระดาษ</div>'; return; }
+      panel.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold">ตำแหน่ง & ขนาด</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <label>X <input type="number" value="${el.x}" onchange="setSelectedProp('x',Number(this.value))" class="w-full border rounded px-1.5 py-0.5 bg-white"/></label>
+            <label>Y <input type="number" value="${el.y}" onchange="setSelectedProp('y',Number(this.value))" class="w-full border rounded px-1.5 py-0.5 bg-white"/></label>
+            <label>W <input type="number" value="${el.w}" onchange="setSelectedProp('w',Number(this.value))" class="w-full border rounded px-1.5 py-0.5 bg-white"/></label>
+            <label>H <input type="number" value="${el.h}" onchange="setSelectedProp('h',Number(this.value))" class="w-full border rounded px-1.5 py-0.5 bg-white"/></label>
+          </div>
+        </div>
+        ${el.type === 'text' ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="font-bold text-emerald-950">บทบาทช่อง</div>
+          <select onchange="setSelectedProp('role',this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+            <option value="static" ${el.role==='static'?'selected':''}>Static Text</option>
+            <option value="question" ${el.role==='question'?'selected':''}>Question Slot</option>
+            <option value="pagenum" ${el.role==='pagenum'?'selected':''}>Page Number</option>
+          </select>
+          <div class="grid grid-cols-3 gap-1">
+            <label>dX <input type="number" value="${el.answerAnchor?.dx??12}" onchange="setAnchor('dx',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
+            <label>dY <input type="number" value="${el.answerAnchor?.dy??40}" onchange="setAnchor('dy',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
+            <label>Size <input type="number" value="${el.answerAnchor?.fontSize??18}" onchange="setAnchor('fontSize',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
+          </div>
+        </div>` : ''}
+      `;
+    }
+
+    async function saveMasterTemplate() {
+      const savedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      await dbPut('templates', { id: 'master_default', elements: appState.masterTemplate.elements, frame: appState.masterTemplate.frame, savedAt });
+      toast('💾 บันทึกต้นฉบับแล้ว');
+    }
+    function exportBundleJson() {
+      const blob = new Blob([JSON.stringify({ masterTemplate: appState.masterTemplate, assetLibrary: appState.assetLibrary, generatedPages: appState.generatedPages })], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tpt-studio-bundle.json'; a.click();
+    }
+    async function importBundleJson(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const d = JSON.parse(await f.text());
+      if (d.masterTemplate) appState.masterTemplate = d.masterTemplate;
+      if (Array.isArray(d.assetLibrary)) { appState.assetLibrary = d.assetLibrary; for (const a of d.assetLibrary) await dbPut('assets', a); }
+      if (Array.isArray(d.generatedPages)) appState.generatedPages = d.generatedPages;
+      renderAssetDrawer(); renderDesigner(); renderInspector(); e.target.value = '';
+    }
+
+    function syncPagesInput(v) { const n = Math.max(1, Math.min(100, Number(v) || 1)); document.getElementById('genPagesSlider').value = n; document.getElementById('genPagesInput').value = n; document.getElementById('genPagesLabel').textContent = `${n} หน้า`; }
+    function toggleEngineInputs() {
+      const t = document.getElementById('engineType').value;
+      document.getElementById('csvInputBox').classList.toggle('hidden', t !== 'csv');
+      document.getElementById('rangeInputs').classList.toggle('hidden', t === 'csv');
+      document.getElementById('countingOptionsBox').classList.toggle('hidden', t !== 'counting' && t !== 'visual_add');
+    }
+    function synthesizeItem(type, min, max, csvLines, idx, countOpts) {
+      if (type === 'csv' && csvLines.length) { const [q, a = ''] = csvLines[idx % csvLines.length].split('|').map(s => s.trim()); return { q, a }; }
+      if (type === 'counting') {
+        const n = rnd(1, Math.min(10, Math.max(1, max)));
+        const src = countOpts.source === 'assets' && appState.assetLibrary.length
+          ? Array.from({ length: n }, () => ({ kind: 'img', src: appState.assetLibrary[idx % appState.assetLibrary.length].dataUrl }))
+          : Array.from({ length: n }, () => ({ kind: 'emoji', value: countOpts.source === 'emoji_star' ? '⭐' : countOpts.source === 'emoji_paw' ? '🐾' : '🍎' }));
+        return { q: countOpts.showWord ? `นับจำนวน (${n})` : 'นับจำนวน: ___', a: `${n}`, visualItems: src };
+      }
+      let a = rnd(min, max), b = rnd(min, max);
+      if (type === 'sub') { if (a < b) [a, b] = [b, a]; return { q: `${a} − ${b} = ?`, a: `${a - b}` }; }
+      if (type === 'mul') return { q: `${a} × ${b} = ?`, a: `${a * b}` };
+      if (type === 'div') { b = Math.max(1, rnd(1, 12)); const ans = rnd(1, 12); return { q: `${b*ans} ÷ ${b} = ?`, a: `${ans}` }; }
+      if (type === 'fraction') { const den = rnd(2, 8), n1 = rnd(1, den-1), n2 = rnd(1, den-1), sum = n1+n2, g = gcd(sum, den); return { q: `${n1}/${den} + ${n2}/${den} = ?`, a: sum%den===0?`${sum/den}`:`${sum/g}/${den/g}` }; }
+      if (type === 'decimal') { const x = (rnd(min*10,max*10)/10).toFixed(1), y = (rnd(min*10,max*10)/10).toFixed(1); return { q: `${x} + ${y} = ?`, a: (Number(x)+Number(y)).toFixed(1) }; }
+      if (type === 'missing') return { q: `___ + ${b} = ${a+b}`, a: `${a}` };
+      if (type === 'pattern') { const s = rnd(min, max), st = rnd(2, 8); return { q: `${s}, ${s+st}, ${s+st*2}, ___`, a: `${s+st*3}` }; }
+      return { q: `${a} + ${b} = ?`, a: `${a + b}` };
+    }
+    function runGenerator() {
+      if (!appState.masterTemplate.elements.length) { toast('กรุณาสร้างหน้าต้นฉบับก่อน'); return; }
+      const pageCount = Math.max(1, Math.min(100, Number(document.getElementById('genPagesInput').value) || 10));
+      const type = document.getElementById('engineType').value;
+      const min = Number(document.getElementById('rangeMin').value) || 1, max = Math.max(min, Number(document.getElementById('rangeMax').value) || 20);
+      const csvLines = document.getElementById('csvBankArea').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const includeKey = document.getElementById('chkGenKey').checked, keyStyle = document.getElementById('keyStyle').value, rotateAssets = document.getElementById('chkRotateAssets').checked;
+      const countOpts = { source: document.getElementById('countingSource').value, showWord: document.getElementById('chkShowWordCount').checked };
+      const ws = [], ks = []; let itemIdx = 0, assetIdx = 0;
+      for (let p = 1; p <= pageCount; p++) {
+        const els = deepClone(appState.masterTemplate.elements), anchors = []; let qNum = 1;
+        els.forEach(el => {
+          if (el.role === 'question') { const it = synthesizeItem(type, min, max, csvLines, itemIdx++, countOpts); el.text = `Q${qNum++}. ${it.q}`; if (it.visualItems) el.visualItems = it.visualItems; anchors.push({ targetId: el.id, answer: it.a }); }
+          else if (el.role === 'pagenum') el.text = `Page ${p}`;
+          else if (el.role === 'image' && rotateAssets && appState.assetLibrary.length) { const a = appState.assetLibrary[assetIdx++ % appState.assetLibrary.length]; el.src = a.dataUrl; }
+        });
+        ws.push({ id: uid(), type: 'worksheet', pageNum: p, elements: els, anchors });
+        if (includeKey) ks.push({ id: uid(), type: 'key', pageNum: p, elements: deepClone(els), anchors, overlayMode: keyStyle !== 'clean_end' });
+      }
+      appState.generatedPages = !includeKey ? ws : (keyStyle === 'interleave_overlay' ? ws.flatMap((w, i) => [w, ks[i]]) : [...ws, ...ks]);
+      document.getElementById('hdrPageCount').textContent = appState.generatedPages.length;
+      renderGenPreview(); renderExportGrid(); toast(`⚡ สร้างสำเร็จ ${appState.generatedPages.length} หน้า`);
+    }
+
+    function renderPageThumbnail(page, forceOverlay = false) {
+      const wrap = document.createElement('div'); wrap.className = 'thumb-frame';
+      const inner = document.createElement('div'); inner.className = 'thumb-inner';
+      appendFrameLayer(inner, appState.masterTemplate.frame);
+      const showOverlay = forceOverlay || (page.type === 'key' && page.overlayMode);
+      page.elements.forEach(el => {
+        const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] });
+        inner.appendChild(node); if (node._overlayStamp) inner.appendChild(node._overlayStamp);
+      });
+      if (page.type === 'key' && !page.overlayMode) {
+        const box = document.createElement('div');
+        box.style.cssText = 'position:absolute;inset:96px 56px;background:rgba(255,255,255,.97);border:3px solid #dc2626;border-radius:16px;padding:28px;';
+        box.innerHTML = `<div style="font-size:28px;font-weight:800;color:#dc2626;margin-bottom:16px;">Answer Key — Page ${page.pageNum}</div>` + page.anchors.map((a, i) => `<div style="font-size:20px;padding:6px 0;border-bottom:1px dashed #fecaca;"><b>Q${i+1}:</b> <span style="color:#b91c1c;font-weight:700;">${a.answer}</span></div>`).join('');
+        inner.appendChild(box);
+      }
+      wrap.appendChild(inner); return wrap;
+    }
+    function renderGenPreview() {
+      const grid = document.getElementById('genPreviewGrid'); grid.innerHTML = '';
+      if (!appState.generatedPages.length) { grid.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16 text-xs">กดสร้างโจทย์เพื่อดูตัวอย่าง</div>'; return; }
+      appState.generatedPages.slice(0, 12).forEach(p => { const d = document.createElement('div'); d.className = 'flex flex-col items-center gap-1.5'; d.innerHTML = `<div class="text-[11px] font-bold">${p.type==='key'?'Key':'Page'} ${p.pageNum}</div>`; d.appendChild(renderPageThumbnail(p)); grid.appendChild(d); });
+    }
+    function setExportFilter(f) { appState.exportFilter = f; ['all','worksheet','key'].forEach(k => { document.getElementById('ef-'+k).className = k===f?'px-2.5 py-1 rounded-full bg-blue-600 text-white font-semibold':'px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold'; }); renderExportGrid(); }
+    function getRangePages() {
+      const base = appState.generatedPages.length ? appState.generatedPages.filter(p => appState.exportFilter === 'all' || p.type === appState.exportFilter) : [{ id: 'master', type: 'worksheet', pageNum: 1, elements: appState.masterTemplate.elements, anchors: [] }];
+      const m = (document.getElementById('exportRange')?.value || 'all').trim().match(/^(\d+)\s*-\s*(\d+)$/);
+      return m ? base.filter(p => p.pageNum >= Number(m[1]) && p.pageNum <= Number(m[2])) : base;
+    }
+    function renderExportGrid() {
+      const grid = document.getElementById('exportGrid'), ov = document.getElementById('chkPreviewOverlay').checked;
+      grid.innerHTML = '';
+      getRangePages().forEach(p => { const d = document.createElement('div'); d.className = 'flex flex-col items-center gap-1.5'; d.innerHTML = `<div class="text-[11px] font-bold">${p.type==='key'?'Key':'Page'} ${p.pageNum}</div>`; d.appendChild(renderPageThumbnail(p, ov)); grid.appendChild(d); });
+    }
+    function runPreflightCheck() {
+      const b = document.getElementById('preflightBanner'), issues = [];
+      appState.masterTemplate.elements.forEach((el, i) => { if (el.x < 36 || el.y < 36 || el.x + el.w > 780 || el.y + el.h > 1020) issues.push(`#${i+1} นอกขอบปลอดภัย`); });
+      if (!appState.masterTemplate.elements.some(e => e.role === 'question')) issues.push('ยังไม่พบ Question Slot');
+      b.classList.remove('hidden'); b.textContent = issues.length ? `🩺 พบ ${issues.length} จุด: ${issues.join(' • ')}` : '🩺 Preflight ผ่านครบทุกจุด!';
+    }
+    function triggerPrint() {
+      const c = document.getElementById('printContainer'), ov = document.getElementById('chkPreviewOverlay')?.checked || false;
+      c.innerHTML = '';
+      getRangePages().forEach(page => {
+        const sheet = document.createElement('div'); sheet.className = 'print-page';
+        appendFrameLayer(sheet, appState.masterTemplate.frame);
+        const showOverlay = ov || (page.type === 'key' && page.overlayMode);
+        page.elements.forEach(el => { const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] }); sheet.appendChild(node); if (node._overlayStamp) sheet.appendChild(node._overlayStamp); });
+        c.appendChild(sheet);
+      });
+      window.print();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (appState.editingId || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoMaster() : undoMaster(); }
+      else if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelected(); }
+      else if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); }
+      else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && appState.selectedId) { e.preventDefault(); deleteSelected(); }
+    });
+
+    window.onload = async () => {
+      await initDB(); await loadAssetsFromDB();
+      appState.customFrames = await dbAll('frames');
+      const saved = await dbGet('templates', 'master_default');
+      if (saved?.elements) { appState.masterTemplate.elements = saved.elements; if (saved.frame) appState.masterTemplate.frame = saved.frame; }
+      else { applyHeaderPreset(); applyGridPreset(4); }
+      setDesignerZoom(80); renderDesigner(); renderInspector();
+    };
+  </script>
+</body>
+</html>
