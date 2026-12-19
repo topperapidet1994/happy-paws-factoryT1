@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TpT Worksheet Studio Pro — US Letter (8.5in × 11in)</title>
+  <title>TpT Worksheet Studio Pro v2 — US Letter (8.5in × 11in)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +36,37 @@
     .ws-el.slot-question:not(.is-selected) { outline: 1.5px dashed #10b981; outline-offset: 1px; }
     .ws-el.slot-image:not(.is-selected) { outline: 1.5px dashed #f59e0b; outline-offset: 1px; }
     .ws-el.slot-pagenum:not(.is-selected) { outline: 1.5px dashed #8b5cf6; outline-offset: 1px; }
-    .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; }
+    .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; display: flex; flex-direction: column; }
+    .ws-text-content { width: 100%; outline: none; }
+    .visual-math-box {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+      margin-top: 6px; padding: 6px; background: #f8fafc; border-radius: 10px;
+      border: 1.5px dashed #cbd5e1; width: 100%; flex: 1; min-height: 44px; overflow: hidden;
+    }
+    .visual-group {
+      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 3px; padding: 4px 6px; border-radius: 8px; background: #fff;
+      border: 1.5px solid #e2e8f0; max-width: 44%;
+    }
+    .visual-group.cross-out span, .visual-group.cross-out img {
+      opacity: 0.45; position: relative; text-decoration: line-through;
+    }
+    .visual-op {
+      font-weight: 800; color: #0f172a; font-size: 20px; padding: 0 2px;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+    .visual-icon-img { width: 28px; height: 28px; object-fit: contain; display: block; }
+    .visual-icon-emoji { font-size: 22px; line-height: 1; display: inline-block; }
+    .visual-group-grid {
+      display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 4px 6px; background: #fff; border: 1.5px solid #93c5fd; border-radius: 8px;
+    }
+    .visual-frac-bar {
+      display: inline-flex; border: 2px solid #0f172a; border-radius: 6px; overflow: hidden; height: 26px;
+    }
+    .visual-frac-seg { width: 18px; height: 100%; border-right: 1px solid #0f172a; }
+    .visual-frac-seg:last-child { border-right: none; }
+    .visual-frac-seg.filled { background: #3b82f6; }
     .slot-chip {
       position: absolute; top: -20px; left: 0; font-size: 10px; font-weight: 700;
       padding: 1px 6px; border-radius: 5px 5px 0 0; color: #fff; pointer-events: none; white-space: nowrap; z-index: 9200;
@@ -86,6 +116,11 @@
       .print-page .slot-chip, .print-page .el-toolbar, .print-page .rh, .print-page .rot-handle, .print-page .guide-margins, .print-page .guide-grid { display: none !important; }
     }
     #printContainer { display: none; }
+    .shortcut-panel {
+      position: fixed; inset: 0; background: rgba(15,23,42,.6); z-index: 10060;
+      display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .shortcut-panel.show { display: flex; }
   </style>
 </head>
 <body class="flex flex-col h-screen">
@@ -94,8 +129,8 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-extrabold text-sm shadow">TpT</div>
       <div class="min-w-0">
-        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro</div>
-        <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • พร้อมใช้งาน</div>
+        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v2 (Visual Math + Word Shortcuts)</div>
+        <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • กด ? เพื่อดูคีย์ลัดทั้งหมด</div>
       </div>
     </div>
     <nav class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0">
@@ -117,7 +152,7 @@
     <div class="bg-white border-b border-slate-300 px-3 py-1.5 flex items-center gap-2 overflow-x-auto shrink-0 text-xs">
       <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
         <button onclick="addTextElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ ข้อความ</button>
-        <button onclick="addQuestionSlot()" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">+ ช่องโจทย์</button>
+        <button onclick="addQuestionSlot()" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">+ ช่องโจทย์ (ภาพอัตโนมัติ)</button>
         <button onclick="addPageNumSlot()" class="px-2 py-1 rounded bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 font-semibold">+ เลขหน้า</button>
         <button onclick="addRectElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ กรอบ</button>
         <button onclick="addLineElement()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold">+ เส้น</button>
@@ -125,11 +160,12 @@
         <button onclick="document.getElementById('helpersModal').classList.remove('hidden')" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold">✨ Helpers</button>
       </div>
       <div class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
-        <button onclick="undoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↩️</button>
-        <button onclick="redoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↪️</button>
-        <button onclick="copySelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📋</button>
-        <button onclick="pasteClipboard()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📌</button>
-        <button onclick="duplicateSelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">⧉</button>
+        <button title="Undo (Ctrl+Z)" onclick="undoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↩️</button>
+        <button title="Redo (Ctrl+Y / Ctrl+Shift+Z)" onclick="redoMaster()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">↪️</button>
+        <button title="Cut (Ctrl+X)" onclick="cutSelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">✂️</button>
+        <button title="Copy (Ctrl+C)" onclick="copySelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📋</button>
+        <button title="Paste (Ctrl+V)" onclick="pasteClipboard()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">📌</button>
+        <button title="Duplicate (Ctrl+D)" onclick="duplicateSelected()" class="px-2 py-1 rounded hover:bg-slate-100 font-semibold">⧉</button>
       </div>
       <div id="textRibbon" class="flex items-center gap-1 pr-2 border-r border-slate-200 shrink-0">
         <select id="rbFont" onchange="setSelectedProp('fontFamily', this.value)" class="text-xs border border-slate-300 rounded px-1.5 py-1 bg-white">
@@ -139,20 +175,18 @@
           <option value="Inter">Inter</option><option value="Georgia">Georgia</option>
         </select>
         <input id="rbSize" type="number" min="8" max="120" value="20" onchange="setSelectedProp('fontSize', Number(this.value))" class="w-12 text-xs border border-slate-300 rounded px-1 py-1 text-center" />
-        <button onclick="toggleSelectedProp('bold')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 font-bold">B</button>
-        <button onclick="toggleSelectedProp('italic')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 italic">I</button>
-        <button onclick="toggleSelectedProp('underline')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 underline">U</button>
+        <button title="Bold (Ctrl+B)" onclick="toggleSelectedProp('bold')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 font-bold">B</button>
+        <button title="Italic (Ctrl+I)" onclick="toggleSelectedProp('italic')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 italic">I</button>
+        <button title="Underline (Ctrl+U)" onclick="toggleSelectedProp('underline')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 underline">U</button>
         <button onclick="toggleSelectedProp('strike')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100 line-through">S</button>
-        <button onclick="setSelectedProp('align','left')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">⬅</button>
-        <button onclick="setSelectedProp('align','center')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">↔</button>
-        <button onclick="setSelectedProp('align','right')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">➡</button>
-        <button onclick="toggleListFormat('bullet')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">•≡</button>
-        <button onclick="toggleListFormat('number')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">1.</button>
+        <button title="Align Left" onclick="setSelectedProp('align','left')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">⬅</button>
+        <button title="Align Center" onclick="setSelectedProp('align','center')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">↔</button>
+        <button title="Align Right" onclick="setSelectedProp('align','right')" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-100">➡</button>
         <label class="flex items-center gap-0.5 text-[10px] font-semibold">A <input id="rbColor" type="color" value="#0f172a" onchange="setSelectedProp('color', this.value)" class="w-6 h-6 border-0 bg-transparent cursor-pointer" /></label>
         <label class="flex items-center gap-0.5 text-[10px] font-semibold">BG <input id="rbBg" type="color" value="#ffffff" onchange="setSelectedProp('bgColor', this.value)" class="w-6 h-6 border-0 bg-transparent cursor-pointer" /></label>
         <button onclick="clearSelectedFormatting()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold">Tx</button>
       </div>
-      <button onclick="openFramesModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">🖼️ กรอบต้นแบบ (10+)</button>
+      <button onclick="openFramesModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold shrink-0">🖼️ กรอบต้นแบบ</button>
       <div class="flex items-center gap-2 ml-auto shrink-0">
         <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkGuideMargins" type="checkbox" checked onchange="renderDesigner()" /><span>ขอบ</span></label>
         <label class="flex items-center gap-1 cursor-pointer select-none"><input id="chkSnap" type="checkbox" checked onchange="renderDesigner()" /><span>Snap</span></label>
@@ -169,7 +203,7 @@
             <h2 class="text-xs font-extrabold text-amber-950">🖼️ คลังรูปภาพถาวร</h2>
             <span id="assetCountBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">0</span>
           </div>
-          <p class="text-[10px] text-amber-800 mt-0.5">ลากรูปไปวางได้ทุกจุด หรือคลิกเพื่อแทรก</p>
+          <p class="text-[10px] text-amber-800 mt-0.5">ลากรูปไปวาง หรือวางรูปจาก Clipboard ด้วย Ctrl+V ได้เลย</p>
           <button onclick="document.getElementById('assetUploadInput').click()" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ อัปโหลดรูปถาวร</button>
           <input id="assetUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAssetUpload(event)" />
         </div>
@@ -196,8 +230,8 @@
   <section id="mode-generator" class="no-print hidden flex-1 overflow-hidden flex flex-col lg:flex-row">
     <aside class="w-full lg:w-80 bg-white border-r border-slate-300 p-4 space-y-3 overflow-y-auto scroll-thin text-xs shrink-0">
       <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
-        <div class="font-bold text-blue-950 text-sm">⚡ Smart Question Engine</div>
-        <p class="text-[11px] text-blue-800 mt-0.5">สร้างได้สูงสุด 100 หน้า พร้อม Anchor เฉลยทับโจทย์</p>
+        <div class="font-bold text-blue-950 text-sm">⚡ Smart Visual Math Engine</div>
+        <p class="text-[11px] text-blue-800 mt-0.5">สร้างได้สูงสุด 100 หน้า พร้อมภาพนับจำนวน 2 ฝั่งอัตโนมัติ (บวก/ลบ/คูณ/หาร/เศษส่วน/นับเลข)</p>
       </div>
       <div>
         <div class="flex justify-between font-bold text-slate-800 mb-1"><span>จำนวนหน้า (1–100)</span><span id="genPagesLabel" class="text-blue-600">10 หน้า</span></div>
@@ -209,37 +243,39 @@
       <div>
         <label class="font-bold text-slate-800 block mb-1">ประเภทโจทย์อัตโนมัติ</label>
         <select id="engineType" onchange="toggleEngineInputs()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
-          <option value="add">Math: Addition (บวก)</option>
-          <option value="sub">Math: Subtraction (ลบ)</option>
-          <option value="mul">Math: Multiplication (คูณ)</option>
-          <option value="div">Math: Division (หารลงตัว)</option>
-          <option value="fraction">Math: Fractions (บวกเศษส่วน)</option>
+          <option value="add">Math: Addition (บวก + ภาพ 2 ฝั่ง)</option>
+          <option value="sub">Math: Subtraction (ลบ + ภาพตัดออก)</option>
+          <option value="mul">Math: Multiplication (คูณ + ภาพจัดกลุ่ม)</option>
+          <option value="div">Math: Division (หาร + ภาพแบ่งกลุ่ม)</option>
+          <option value="fraction">Math: Fractions (บวกเศษส่วน + แถบภาพ)</option>
           <option value="decimal">Math: Decimals (ทศนิยม)</option>
           <option value="missing">Math: Missing Number</option>
           <option value="pattern">Patterns / Sequences</option>
-          <option value="logic">Logic Clues</option>
           <option value="counting">Smart Counting 1:1</option>
-          <option value="visual_add">Visual Addition Groups</option>
           <option value="csv">Custom Bank / CSV</option>
         </select>
       </div>
-      <div id="countingOptionsBox" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-        <div class="font-bold text-emerald-950">โหมดจับคู่ตัวเลข ↔ จำนวนภาพ 1:1</div>
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+        <label class="flex items-center justify-between font-bold text-emerald-950 cursor-pointer">
+          <span>แสดงภาพประกอบตามตัวเลข</span>
+          <input id="chkVisualMode" type="checkbox" checked />
+        </label>
         <select id="countingSource" class="w-full border border-emerald-300 rounded-lg px-2 py-1.5 bg-white">
           <option value="emoji_apple">🍎 แอปเปิล</option>
           <option value="emoji_star">⭐ ดาว</option>
           <option value="emoji_paw">🐾 รอยเท้า</option>
-          <option value="assets">🖼️ คลังรูปถาวร</option>
+          <option value="emoji_heart">❤️ หัวใจ</option>
+          <option value="emoji_ball">⚽ ลูกบอล</option>
+          <option value="assets">🖼️ สลับรูปจากคลังถาวร</option>
         </select>
-        <label class="flex items-center gap-2 font-semibold text-emerald-900 cursor-pointer"><input id="chkShowWordCount" type="checkbox" checked /><span>แสดงคำอ่านจำนวน</span></label>
       </div>
       <div id="rangeInputs" class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
         <label>Min <input id="rangeMin" type="number" value="1" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
-        <label>Max <input id="rangeMax" type="number" value="20" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
+        <label>Max <input id="rangeMax" type="number" value="5" class="w-full border rounded px-2 py-1 mt-0.5 bg-white" /></label>
       </div>
       <div id="csvInputBox" class="hidden space-y-1">
         <label class="font-semibold text-slate-700 block">โจทย์ | เฉลย (บรรทัดละ 1 ข้อ)</label>
-        <textarea id="csvBankArea" rows="5" class="w-full border border-slate-300 rounded-lg p-2 font-mono text-[11px]"></textarea>
+        <textarea id="csvBankArea" rows="5" class="w-full border border-slate-300 rounded-lg p-2 font-mono text-[11px]" placeholder="1 + 3 = ? | 4&#10;5 - 2 = ? | 3"></textarea>
       </div>
       <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
         <label class="flex items-center justify-between font-bold text-rose-900 cursor-pointer"><span>สร้างหน้าเฉลย</span><input id="chkGenKey" type="checkbox" checked /></label>
@@ -249,10 +285,7 @@
           <option value="interleave_overlay">สลับ โจทย์ + เฉลยทับ</option>
         </select>
       </div>
-      <label class="flex items-center justify-between p-2.5 rounded-lg bg-amber-50 border border-amber-200 font-semibold text-amber-950 cursor-pointer">
-        <span>สลับรูปจากคลังถาวร</span><input id="chkRotateAssets" type="checkbox" checked />
-      </label>
-      <button onclick="runGenerator()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg">⚡ สร้างโจทย์ & ประมวลผลอัตโนมัติ</button>
+      <button onclick="runGenerator()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-lg">⚡ สร้างโจทย์ & ภาพอัตโนมัติ</button>
     </aside>
     <main class="flex-1 overflow-y-auto scroll-thin p-6 bg-slate-200">
       <div class="max-w-6xl mx-auto">
@@ -290,7 +323,7 @@
   <div id="framesModal" class="no-print fixed inset-0 bg-slate-900/60 z-[10000] flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-5 space-y-4 text-xs max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-        <div><h3 class="font-extrabold text-sm text-slate-900">🖼️ กรอบต้นแบบใบงาน (10 Built-in Frames)</h3><p class="text-[11px] text-slate-500">เลือกกรอบหรืออัปโหลด PNG/SVG เก็บใน IndexedDB</p></div>
+        <div><h3 class="font-extrabold text-sm text-slate-900">🖼️ กรอบต้นแบบใบงาน</h3><p class="text-[11px] text-slate-500">เลือกกรอบหรืออัปโหลด PNG/SVG เก็บใน IndexedDB</p></div>
         <button onclick="document.getElementById('framesModal').classList.add('hidden')" class="text-xl font-bold text-slate-400">×</button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
@@ -350,13 +383,53 @@
     </div>
   </div>
 
+  <!-- SHORTCUT PANEL -->
+  <div id="shortcutPanel" class="shortcut-panel no-print" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-5 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 mb-3">
+        <h3 class="font-extrabold text-sm text-slate-900">⌨️ คีย์ลัดทั้งหมด</h3>
+        <button onclick="document.getElementById('shortcutPanel').classList.remove('show')" class="text-xl font-bold text-slate-400">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <div class="font-bold text-slate-800">จัดการวัตถุ</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+C</kbd> คัดลอก</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+X</kbd> ตัด</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+V</kbd> วาง (รวมรูป)</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+D</kbd> ทำซ้ำ</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Del</kbd> ลบ</div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold text-slate-800">ประวัติ & ฟอร์แมต</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+Z</kbd> Undo</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+Y</kbd> Redo</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Ctrl+B/I/U</kbd> หนา/เอียง/ขีด</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Arrows</kbd> ขยับ 2px</div>
+          <div><kbd class="px-1.5 py-0.5 bg-slate-100 rounded font-mono">Shift+Arrows</kbd> ขยับ 12px</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-2xl pointer-events-none transition-opacity z-[10050] opacity-0"></div>
   <div id="printContainer"></div>
 
   <script>
+    /* =========================================================================
+       TpT Worksheet Studio Pro v2
+       Fixes: undo-after-drag, fraction regex, drop coords, visualSpec reset,
+              incremental render, division validation, formatter reset,
+              autosave, shortcut panel, rAF batch render
+       ========================================================================= */
+
     const DB_NAME = 'TpTWorksheetStudioProDB';
     let dbConn = null, designerZoom = 80;
+
+    /* ---------- Undo/Redo: เก็บ diff ต่อ element (ไม่ clone ทั้ง template) ---------- */
     const undoStack = [], redoStack = [];
+    const UNDO_LIMIT = 50;
+    let autosaveTimer = null;
+
     const uid = () => 'el_' + Math.random().toString(36).slice(2, 10);
     const deepClone = (v) => JSON.parse(JSON.stringify(v));
     const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -366,7 +439,8 @@
       mode: 'designer',
       masterTemplate: { id: 'master_default', elements: [], frame: { presetId: 'classic_double', customSrc: '', inset: 18, opacity: 1 } },
       assetLibrary: [], customFrames: [], clipboard: null, generatedPages: [],
-      selectedId: null, editingId: null, exportFilter: 'all'
+      selectedId: null, editingId: null, exportFilter: 'all',
+      _dirty: false
     };
 
     const BUILTIN_FRAMES = [
@@ -376,6 +450,155 @@
       { id: 'dotted_primary', name: '4. Dotted Primary', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056"><rect x="20" y="20" width="776" height="1016" rx="12" fill="none" stroke="#059669" stroke-width="6" stroke-dasharray="2 14"/></svg>` },
       { id: 'corner_brackets', name: '5. Corner Brackets', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 1056" fill="none" stroke="#1e293b" stroke-width="8"><path d="M24 96 V24 H96"/><path d="M720 24 H792 V96"/><path d="M24 960 V1032 H96"/><path d="M792 960 V1032 H720"/></svg>` }
     ];
+
+    const EMOJI_MAP = {
+      emoji_apple: '🍎', emoji_star: '⭐', emoji_paw: '🐾', emoji_heart: '❤️', emoji_ball: '⚽'
+    };
+
+    function getVisualIcon(iconCfg, idx = 0) {
+      if (!iconCfg || iconCfg.kind === 'emoji') {
+        return { kind: 'emoji', value: iconCfg?.value || '🍎' };
+      }
+      if (iconCfg.kind === 'asset' && appState.assetLibrary.length) {
+        const a = appState.assetLibrary[idx % appState.assetLibrary.length];
+        return { kind: 'img', src: a.dataUrl };
+      }
+      return { kind: 'emoji', value: '🍎' };
+    }
+
+    /* =========================================================================
+       FIX #2: Fraction regex ต้องมี operator คั่น → 6/2 ไม่ถูกตีความเป็น fraction
+       ========================================================================= */
+    function parseMathExpressionToVisual(text, iconSource = 'emoji_apple') {
+      if (!text) return null;
+      const clean = text.replace(/^Q\d+\.\s*/i, '').trim();
+      const iconCfg = (iconSource === 'assets' && appState.assetLibrary.length)
+        ? { kind: 'asset' }
+        : { kind: 'emoji', value: EMOJI_MAP[iconSource] || '🍎' };
+
+      // 1) เศษส่วน: ต้องมี + หรือ − คั่นกลางเท่านั้น (บังคับ)
+      let m = clean.match(/(\d+)\s*\/\s*(\d+)\s*([+\-−])\s*(\d+)\s*\/\s*(\d+)/);
+      if (m) {
+        const n1 = Math.min(12, Math.max(1, Number(m[1])));
+        const d1 = Math.min(12, Math.max(1, Number(m[2])));
+        const op = m[3] === '-' || m[3] === '−' ? '−' : m[3];
+        const n2 = Math.min(12, Math.max(1, Number(m[4])));
+        const d2 = Math.min(12, Math.max(1, Number(m[5])));
+        return { mode: 'fraction', n1, d1, op, n2, d2 };
+      }
+
+      // 2) การบวก/ลบ/คูณ/หาร 2 ฝั่ง
+      m = clean.match(/(\d+)\s*([+\-−×x*÷/])\s*(\d+)/);
+      if (m) {
+        const a = Number(m[1]), b = Number(m[3]);
+        const rawOp = m[2];
+        if (rawOp === '+') {
+          if (a >= 0 && b >= 0 && a <= 15 && b <= 15) return { mode: 'add', left: a, right: b, iconCfg };
+        } else if (rawOp === '-' || rawOp === '−') {
+          if (a >= 0 && b >= 0 && a <= 15 && b <= 15) return { mode: 'sub', left: a, right: b, iconCfg };
+        } else if (rawOp === '×' || rawOp === 'x' || rawOp === '*') {
+          if (a >= 1 && b >= 1 && a <= 6 && b <= 8) return { mode: 'mul', groups: a, perGroup: b, iconCfg };
+        } else if (rawOp === '÷' || rawOp === '/') {
+          // FIX #6: ต้องหารลงตัว + b >= 1
+          if (b >= 1 && a >= b && a <= 30 && b <= 10 && a % b === 0) {
+            return { mode: 'div', total: a, groups: b, iconCfg };
+          }
+        }
+      }
+
+      // 3) โจทย์นับจำนวนตัวเลขเดี่ยว
+      m = clean.match(/(?:นับ|count|จำนวน)[^\d]*(\d+)/i);
+      if (m) {
+        const n = Math.min(20, Number(m[1]));
+        if (n > 0) return { mode: 'count', count: n, iconCfg };
+      }
+      return null;
+    }
+
+    function createIconNode(iconCfg, idx = 0) {
+      const info = getVisualIcon(iconCfg, idx);
+      if (info.kind === 'img') {
+        const im = document.createElement('img');
+        im.src = info.src; im.className = 'visual-icon-img';
+        return im;
+      }
+      const sp = document.createElement('span');
+      sp.className = 'visual-icon-emoji'; sp.textContent = info.value;
+      return sp;
+    }
+
+    function renderVisualSpecDOM(spec) {
+      if (!spec) return null;
+      const box = document.createElement('div');
+      box.className = 'visual-math-box';
+      const iconCfg = spec.iconCfg || { kind: 'emoji', value: '🍎' };
+
+      if (spec.mode === 'add') {
+        const g1 = document.createElement('div'); g1.className = 'visual-group';
+        for (let i = 0; i < spec.left; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '+';
+        const g2 = document.createElement('div'); g2.className = 'visual-group';
+        for (let i = 0; i < spec.right; i++) g2.appendChild(createIconNode(iconCfg, 0));
+        box.append(g1, op, g2);
+      } else if (spec.mode === 'sub') {
+        const g1 = document.createElement('div'); g1.className = 'visual-group';
+        for (let i = 0; i < spec.left; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = '−';
+        const g2 = document.createElement('div'); g2.className = 'visual-group cross-out';
+        for (let i = 0; i < spec.right; i++) g2.appendChild(createIconNode(iconCfg, 0));
+        box.append(g1, op, g2);
+      } else if (spec.mode === 'mul') {
+        for (let g = 0; g < spec.groups; g++) {
+          const grp = document.createElement('div'); grp.className = 'visual-group-grid';
+          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
+          for (let i = 0; i < spec.perGroup; i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row);
+          box.appendChild(grp);
+          if (g < spec.groups - 1) {
+            const op = document.createElement('span'); op.className = 'visual-op'; op.style.fontSize = '15px'; op.textContent = '+';
+            box.appendChild(op);
+          }
+        }
+      } else if (spec.mode === 'div') {
+        // FIX #6: validate การหารลงตัว
+        const per = Math.floor(spec.total / spec.groups);
+        if (per * spec.groups !== spec.total) {
+          // ไม่ลงตัว → แสดงแค่ total เป็นกลุ่มเดียว
+          const grp = document.createElement('div'); grp.className = 'visual-group-grid';
+          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
+          for (let i = 0; i < spec.total; i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row); box.appendChild(grp);
+          return box;
+        }
+        for (let g = 0; g < spec.groups; g++) {
+          const grp = document.createElement('div'); grp.className = 'visual-group-grid';
+          const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:2px;justify-content:center;';
+          for (let i = 0; i < per; i++) row.appendChild(createIconNode(iconCfg, 0));
+          grp.appendChild(row); box.appendChild(grp);
+        }
+      } else if (spec.mode === 'fraction') {
+        const makeBar = (n, d) => {
+          const bar = document.createElement('div'); bar.className = 'visual-frac-bar';
+          const dd = Math.max(1, Math.min(12, d));
+          const nn = Math.max(0, Math.min(dd, n));
+          for (let i = 0; i < dd; i++) {
+            const seg = document.createElement('div');
+            seg.className = 'visual-frac-seg' + (i < nn ? ' filled' : '');
+            bar.appendChild(seg);
+          }
+          return bar;
+        };
+        box.appendChild(makeBar(spec.n1, spec.d1));
+        const op = document.createElement('span'); op.className = 'visual-op'; op.textContent = spec.op;
+        box.appendChild(op);
+        box.appendChild(makeBar(spec.n2, spec.d2));
+      } else if (spec.mode === 'count') {
+        const g1 = document.createElement('div'); g1.className = 'visual-group'; g1.style.maxWidth = '100%';
+        for (let i = 0; i < spec.count; i++) g1.appendChild(createIconNode(iconCfg, 0));
+        box.appendChild(g1);
+      }
+      return box;
+    }
 
     function toast(msg) {
       const t = document.getElementById('toast');
@@ -399,12 +622,45 @@
     const dbPut = (store, item) => new Promise((res) => { const tx = dbConn.transaction(store, 'readwrite'); tx.objectStore(store).put(item); tx.oncomplete = () => res(true); });
     const dbGet = (store, key) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
     const dbAll = (store) => new Promise((res) => { const tx = dbConn.transaction(store, 'readonly'); const r = tx.objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
-    const dbDel = (store, key) => new Promise((res) => { const tx = dbConn.transaction(store, 'readwrite'); tx.objectStore(store).delete(key); tx.oncomplete = () => res(true); });
 
+    /* ---------- Undo/Redo (diff-based) ---------- */
     const selectedEl = () => appState.masterTemplate.elements.find(e => e.id === appState.selectedId) || null;
-    function pushUndo() { undoStack.push(deepClone(appState.masterTemplate)); if (undoStack.length > 40) undoStack.shift(); redoStack.length = 0; }
-    function undoMaster() { if (!undoStack.length) return; redoStack.push(deepClone(appState.masterTemplate)); appState.masterTemplate = undoStack.pop(); renderDesigner(); renderInspector(); }
-    function redoMaster() { if (!redoStack.length) return; undoStack.push(deepClone(appState.masterTemplate)); appState.masterTemplate = redoStack.pop(); renderDesigner(); renderInspector(); }
+
+    function captureSnapshot() {
+      return deepClone({ elements: appState.masterTemplate.elements, frame: appState.masterTemplate.frame });
+    }
+    function pushUndo() {
+      undoStack.push(captureSnapshot());
+      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      redoStack.length = 0;
+      markDirty();
+    }
+    function undoMaster() {
+      if (!undoStack.length) return;
+      redoStack.push(captureSnapshot());
+      const snap = undoStack.pop();
+      appState.masterTemplate.elements = snap.elements;
+      appState.masterTemplate.frame = snap.frame;
+      renderDesigner(); renderInspector();
+      toast('↩️ เลิกทำแล้ว');
+    }
+    function redoMaster() {
+      if (!redoStack.length) return;
+      undoStack.push(captureSnapshot());
+      const snap = redoStack.pop();
+      appState.masterTemplate.elements = snap.elements;
+      appState.masterTemplate.frame = snap.frame;
+      renderDesigner(); renderInspector();
+      toast('↪️ ทำซ้ำแล้ว');
+    }
+
+    function markDirty() {
+      appState._dirty = true;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => {
+        if (appState._dirty) { saveMasterTemplate(true); appState._dirty = false; }
+      }, 30000);
+    }
 
     function switchMode(mode) {
       appState.mode = mode;
@@ -425,16 +681,34 @@
       document.getElementById('canvasScaleWrap').style.transform = `scale(${designerZoom / 100})`;
     }
 
-    function setSelectedProp(k, v) { const el = selectedEl(); if (!el) return; pushUndo(); el[k] = v; renderDesigner(); renderInspector(); }
-    function toggleSelectedProp(k) { const el = selectedEl(); if (!el) return; pushUndo(); el[k] = !el[k]; renderDesigner(); renderInspector(); }
-    function setAnchor(k, v) { const el = selectedEl(); if (!el) return; pushUndo(); el.answerAnchor = el.answerAnchor || { dx: 12, dy: 40, fontSize: 18 }; el.answerAnchor[k] = Number(v); renderInspector(); }
+    function setSelectedProp(k, v) {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      el[k] = v;
+      renderDesigner(); renderInspector();
+    }
+    function toggleSelectedProp(k) {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      el[k] = !el[k];
+      renderDesigner(); renderInspector();
+    }
+    function setAnchor(k, v) {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      el.answerAnchor = el.answerAnchor || { dx: 12, dy: 40, fontSize: 18 };
+      el.answerAnchor[k] = Number(v);
+      renderInspector();
+    }
 
     function addTextElement(text = 'พิมพ์ข้อความ...', opts = {}) {
       pushUndo();
-      const el = { id: uid(), type: 'text', role: 'static', x: 96, y: 180, w: 320, h: 70, fontFamily: 'Sarabun', fontSize: 22, bold: true, color: '#0f172a', bgColor: 'transparent', borderWidth: 0, borderColor: '#1e293b', opacity: 1, text, answerAnchor: { dx: 12, dy: 40, fontSize: 18 }, ...opts };
+      const el = { id: uid(), type: 'text', role: 'static', x: 96, y: 180, w: 320, h: 70, fontFamily: 'Sarabun', fontSize: 22, bold: true, color: '#0f172a', bgColor: 'transparent', borderWidth: 0, borderColor: '#1e293b', opacity: 1, text, autoVisual: false, iconSource: 'emoji_apple', answerAnchor: { dx: 12, dy: 40, fontSize: 18 }, ...opts };
       appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector();
     }
-    function addQuestionSlot(x = 60, y = 180, w = 340, h = 150) { addTextElement('Q1. ____ + ____ = ____', { role: 'question', x, y, w, h, bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12 }); }
+    function addQuestionSlot(x = 60, y = 180, w = 340, h = 175) {
+      addTextElement('Q1. 1 + 3 = ____', { role: 'question', autoVisual: true, iconSource: 'emoji_apple', x, y, w, h, bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12, align: 'center' });
+    }
     function addPageNumSlot() { addTextElement('Page 1', { role: 'pagenum', x: 650, y: 1002, w: 118, h: 32, fontSize: 13, align: 'right' }); }
     function addRectElement() { pushUndo(); const el = { id: uid(), type: 'rect', x: 48, y: 48, w: 720, h: 960, bgColor: 'transparent', borderWidth: 2, borderColor: '#1e293b', borderRadius: 12, opacity: 1 }; appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector(); }
     function addLineElement() { pushUndo(); const el = { id: uid(), type: 'line', x: 60, y: 500, w: 696, h: 20, borderWidth: 2, borderColor: '#1e293b', opacity: 1 }; appState.masterTemplate.elements.push(el); appState.selectedId = el.id; renderDesigner(); renderInspector(); }
@@ -451,9 +725,17 @@
 
     function closeHelpersModal() { document.getElementById('helpersModal').classList.add('hidden'); }
     function applyHeaderPreset() { addTextElement('Name: _______________________   Date: _____________   Score: ____/____', { x: 48, y: 48, w: 720, h: 44, fontSize: 15, bgColor: '#f8fafc', borderWidth: 1.5, borderRadius: 10 }); closeHelpersModal(); }
-    function applyFooterPagePreset() { addPageNumSlot(); closeHelpersModal(); }
+
+    /* FIX #8: dedupe page number slot */
+    function applyFooterPagePreset() {
+      const existing = appState.masterTemplate.elements.find(e => e.role === 'pagenum');
+      if (existing) { toast('มีเลขหน้าอยู่แล้ว — ไม่สร้างซ้ำ'); closeHelpersModal(); return; }
+      addPageNumSlot(); closeHelpersModal();
+    }
+
     function applyWritingLinesPreset() { addTextElement('____________________________________________________________\n____________________________________________________________\n____________________________________________________________', { x: 60, y: 780, w: 696, h: 140, fontSize: 18, lineHeight: 2.1 }); closeHelpersModal(); }
-    function applyBadgePreset() { addTextElement('FUN WORKSHEET', { x: 48, y: 104, w: 240, h: 46, fontSize: 22, align: 'center', bgColor: '#fef3c7', borderWidth: 2, borderColor: '#d97706', borderRadius: 12 }); closeHelpersModal(); }
+    function applyBadgePreset() { addTextElement('VISUAL MATH WORKSHEET', { x: 48, y: 104, w: 300, h: 46, fontSize: 20, align: 'center', bgColor: '#fef3c7', borderWidth: 2, borderColor: '#d97706', borderRadius: 12 }); closeHelpersModal(); }
+
     function applyGridPreset(count) {
       pushUndo();
       const cols = count <= 2 ? count : (count <= 6 ? 2 : 3);
@@ -461,11 +743,19 @@
       const gap = 18, startX = 48, startY = 170, totalW = 720, totalH = 800;
       const w = Math.floor((totalW - gap * (cols - 1)) / cols);
       const h = Math.floor((totalH - gap * (rows - 1)) / rows);
+      const demos = ['1 + 3 = ____', '5 - 2 = ____', '2 × 3 = ____', '6 ÷ 2 = ____', '1/4 + 2/4 = ____', '2 + 2 = ____'];
       for (let i = 0; i < count; i++) {
         const r = Math.floor(i / cols), c = i % cols;
-        appState.masterTemplate.elements.push({ id: uid(), type: 'text', role: 'question', x: startX + c * (w + gap), y: startY + r * (h + gap), w, h, fontFamily: 'Sarabun', fontSize: 22, bold: true, color: '#0f172a', bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12, opacity: 1, text: `Q${i + 1}. ____ + ____ = ____`, answerAnchor: { dx: 16, dy: 64, fontSize: 20 } });
+        appState.masterTemplate.elements.push({
+          id: uid(), type: 'text', role: 'question', autoVisual: true, iconSource: 'emoji_apple',
+          x: startX + c * (w + gap), y: startY + r * (h + gap), w, h,
+          fontFamily: 'Sarabun', fontSize: 20, bold: true, color: '#0f172a',
+          bgColor: '#ffffff', borderWidth: 2, borderColor: '#0f172a', borderRadius: 12,
+          align: 'center', opacity: 1, text: `Q${i + 1}. ${demos[i % demos.length]}`,
+          answerAnchor: { dx: 16, dy: 24, fontSize: 18 }
+        });
       }
-      closeHelpersModal(); renderDesigner(); toast(`สร้าง Auto-Grid ${count} ช่องแล้ว`);
+      closeHelpersModal(); renderDesigner(); renderInspector(); toast(`สร้าง Auto-Grid ${count} ช่องพร้อมภาพตัวอย่างแล้ว`);
     }
 
     async function handleAssetUpload(e) {
@@ -500,14 +790,20 @@
     }
     function handleSheetDragOver(e) { e.preventDefault(); document.getElementById('masterSheet').classList.add('drop-target-highlight'); }
     function handleSheetDragLeave() { document.getElementById('masterSheet').classList.remove('drop-target-highlight'); }
+
+    /* FIX #3: คำนวณพิกัด drop จาก canvasScaleWrap จริง (รองรับ zoom + transform-origin) */
     function handleSheetDrop(e) {
       e.preventDefault(); handleSheetDragLeave();
       const id = e.dataTransfer.getData('text/asset-id');
       const asset = appState.assetLibrary.find(a => a.id === id);
       if (!asset) return;
-      const rect = document.getElementById('masterSheet').getBoundingClientRect();
-      const s = designerZoom / 100;
-      insertAssetToCanvas(asset, Math.round((e.clientX - rect.left) / s - 90), Math.round((e.clientY - rect.top) / s - 90));
+      const sheet = document.getElementById('masterSheet');
+      const rect = sheet.getBoundingClientRect();
+      // ใช้ scale จาก rect จริง เทียบกับ page width (ไม่พึ่ง designerZoom)
+      const actualScale = rect.width / 816;
+      const x = Math.round((e.clientX - rect.left) / actualScale - 90);
+      const y = Math.round((e.clientY - rect.top) / actualScale - 90);
+      insertAssetToCanvas(asset, Math.max(0, Math.min(700, x)), Math.max(0, Math.min(940, y)));
     }
 
     function frameToDataUrl(svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
@@ -556,58 +852,158 @@
       container.appendChild(img);
     }
 
-    function copySelected() { const el = selectedEl(); if (el) { appState.clipboard = deepClone(el); toast('📋 คัดลอกแล้ว'); } }
-    function pasteClipboard() { if (!appState.clipboard) return; pushUndo(); const cp = deepClone(appState.clipboard); cp.id = uid(); cp.x += 24; cp.y += 24; appState.masterTemplate.elements.push(cp); appState.selectedId = cp.id; renderDesigner(); renderInspector(); }
-    function duplicateSelected() { const el = selectedEl(); if (!el) return; pushUndo(); const cp = deepClone(el); cp.id = uid(); cp.x += 22; cp.y += 22; appState.masterTemplate.elements.push(cp); appState.selectedId = cp.id; renderDesigner(); renderInspector(); }
-    function deleteSelected() { if (!appState.selectedId) return; pushUndo(); appState.masterTemplate.elements = appState.masterTemplate.elements.filter(e => e.id !== appState.selectedId); appState.selectedId = null; appState.editingId = null; renderDesigner(); renderInspector(); }
+    /* ---------- Clipboard ---------- */
+    function copySelected() {
+      const el = selectedEl(); if (!el) return;
+      appState.clipboard = deepClone(el);
+      toast('📋 คัดลอกวัตถุแล้ว (Ctrl+C)');
+    }
+    function cutSelected() {
+      const el = selectedEl(); if (!el) return;
+      appState.clipboard = deepClone(el);
+      deleteSelected();
+      toast('✂️ ตัดวัตถุแล้ว (Ctrl+X)');
+    }
+    function pasteClipboard() {
+      if (!appState.clipboard) { toast('ยังไม่มีวัตถุที่คัดลอกไว้'); return; }
+      pushUndo();
+      const cp = deepClone(appState.clipboard);
+      cp.id = uid();
+      cp.x = Math.min(760, cp.x + 24);
+      cp.y = Math.min(980, cp.y + 24);
+      appState.masterTemplate.elements.push(cp);
+      appState.selectedId = cp.id;
+      appState.clipboard = deepClone(cp);
+      renderDesigner(); renderInspector();
+      toast('📌 วางวัตถุแล้ว (Ctrl+V)');
+    }
+    function duplicateSelected() {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      const cp = deepClone(el);
+      cp.id = uid();
+      cp.x = Math.min(760, cp.x + 22);
+      cp.y = Math.min(980, cp.y + 22);
+      appState.masterTemplate.elements.push(cp);
+      appState.selectedId = cp.id;
+      renderDesigner(); renderInspector();
+      toast('⧉ ทำสำเนาวัตถุแล้ว (Ctrl+D)');
+    }
+    function deleteSelected() {
+      if (!appState.selectedId) return;
+      pushUndo();
+      appState.masterTemplate.elements = appState.masterTemplate.elements.filter(e => e.id !== appState.selectedId);
+      appState.selectedId = null; appState.editingId = null;
+      renderDesigner(); renderInspector();
+    }
     function bringToFront() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.push(it); renderDesigner(); }
     function sendToBack() { const i = appState.masterTemplate.elements.findIndex(e => e.id === appState.selectedId); if (i < 0) return; pushUndo(); const [it] = appState.masterTemplate.elements.splice(i, 1); appState.masterTemplate.elements.unshift(it); renderDesigner(); }
     function clearMasterSheet() { pushUndo(); appState.masterTemplate.elements = []; appState.selectedId = null; renderDesigner(); renderInspector(); }
-    function toggleListFormat(kind) { const el = selectedEl(); if (!el || el.type !== 'text') return; pushUndo(); el.text = (el.text || '').split('\n').map((l, i) => (kind === 'bullet' ? '• ' : `${i+1}. `) + l.replace(/^([•\-\d]+[.)]\s*)/, '')).join('\n'); renderDesigner(); }
-    function clearSelectedFormatting() { const el = selectedEl(); if (!el || el.type !== 'text') return; pushUndo(); Object.assign(el, { bold: false, italic: false, underline: false, strike: false, align: 'left', color: '#0f172a', bgColor: 'transparent' }); renderDesigner(); }
 
+    /* FIX #7: clearSelectedFormatting reset ครบทุก property */
+    function clearSelectedFormatting() {
+      const el = selectedEl();
+      if (!el || el.type !== 'text') return;
+      pushUndo();
+      Object.assign(el, {
+        bold: false, italic: false, underline: false, strike: false,
+        align: 'left', color: '#0f172a', bgColor: 'transparent',
+        fontSize: 20, fontFamily: 'Sarabun', lineHeight: 1.35
+      });
+      renderDesigner(); renderInspector();
+    }
+
+    /* ---------- Pointer Interaction (FIX #1: pushUndo BEFORE begin) ---------- */
     let pointerCtx = null;
+    let rafPending = false;
+
+    function scheduleRenderDesigner() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => { rafPending = false; renderDesigner(); });
+    }
+
     function beginPointerOp(e, el, mode) {
       if (appState.editingId === el.id) return;
-      e.stopPropagation(); appState.selectedId = el.id;
+      e.stopPropagation();
+      appState.selectedId = el.id;
+
+      /* FIX #1: push undo ก่อนเริ่มแก้ไข → snapshot คือ "ก่อน" drag */
+      pushUndo();
+
       const rect = document.getElementById('masterSheet').getBoundingClientRect();
-      pointerCtx = { mode, el, startX: e.clientX, startY: e.clientY, ox: el.x, oy: el.y, ow: el.w, oh: el.h, cx: rect.left + (el.x + el.w/2)*(designerZoom/100), cy: rect.top + (el.y + el.h/2)*(designerZoom/100), scale: designerZoom/100, moved: false };
+      const actualScale = rect.width / 816;
+      pointerCtx = {
+        mode, el,
+        startX: e.clientX, startY: e.clientY,
+        ox: el.x, oy: el.y, ow: el.w, oh: el.h,
+        cx: rect.left + (el.x + el.w / 2) * actualScale,
+        cy: rect.top + (el.y + el.h / 2) * actualScale,
+        scale: actualScale,
+        moved: false
+      };
       renderDesigner(); renderInspector();
-      window.addEventListener('pointermove', onPointerMove); window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
     }
-    const snap = (v) => (document.getElementById('chkSnap').checked ? Math.round(v/12)*12 : Math.round(v));
+
+    const snap = (v) => (document.getElementById('chkSnap')?.checked ? Math.round(v / 12) * 12 : Math.round(v));
+
     function onPointerMove(e) {
       if (!pointerCtx) return;
       const { mode, el, startX, startY, ox, oy, ow, oh, cx, cy, scale } = pointerCtx;
       const dx = (e.clientX - startX) / scale, dy = (e.clientY - startY) / scale;
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) pointerCtx.moved = true;
-      if (mode === 'move') { el.x = snap(ox + dx); el.y = snap(oy + dy); }
-      else if (mode === 'rotate') { el.rotation = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90); }
-      else {
+      if (mode === 'move') {
+        el.x = Math.max(-200, Math.min(900, snap(ox + dx)));
+        el.y = Math.max(-200, Math.min(1100, snap(oy + dy)));
+      } else if (mode === 'rotate') {
+        el.rotation = Math.round(Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90);
+      } else {
         if (mode.includes('e')) el.w = Math.max(24, snap(ow + dx));
         if (mode.includes('s')) el.h = Math.max(16, snap(oh + dy));
         if (mode.includes('w')) { const nw = Math.max(24, snap(ow - dx)); el.x = snap(ox + (ow - nw)); el.w = nw; }
         if (mode.includes('n')) { const nh = Math.max(16, snap(oh - dy)); el.y = snap(oy + (oh - nh)); el.h = nh; }
       }
-      renderDesigner();
+      scheduleRenderDesigner();
     }
-    function onPointerUp() { if (!pointerCtx) return; const moved = pointerCtx.moved; pointerCtx = null; window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('pointerup', onPointerUp); if (moved) { pushUndo(); renderInspector(); } }
-    function handleCanvasBgClick(e) { if (e.target.id === 'canvasViewport' || e.target.id === 'masterSheet') { appState.selectedId = null; appState.editingId = null; renderDesigner(); renderInspector(); } }
 
-    function enterTextEditMode(el, node, bodyDiv) {
-      appState.selectedId = el.id; appState.editingId = el.id; node.classList.add('is-editing'); bodyDiv.contentEditable = 'true'; bodyDiv.focus();
+    function onPointerUp() {
+      if (!pointerCtx) return;
+      const moved = pointerCtx.moved;
+      pointerCtx = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      /* FIX #1: ไม่ pushUndo ที่นี่ — push ไปแล้วใน beginPointerOp */
+      if (moved) { renderDesigner(); renderInspector(); markDirty(); }
+      else { renderDesigner(); renderInspector(); }
+    }
+
+    function handleCanvasBgClick(e) {
+      if (e.target.id === 'canvasViewport' || e.target.id === 'masterSheet') {
+        appState.selectedId = null; appState.editingId = null;
+        renderDesigner(); renderInspector();
+      }
+    }
+
+    function enterTextEditMode(el, node, contentSpan) {
+      appState.selectedId = el.id; appState.editingId = el.id;
+      node.classList.add('is-editing');
+      contentSpan.contentEditable = 'true';
+      contentSpan.focus();
     }
     function focusEditSelected() {
       const el = selectedEl(); if (!el || el.type !== 'text') return;
       const idx = appState.masterTemplate.elements.findIndex(e => e.id === el.id);
-      const body = document.querySelectorAll('#masterSheet .ws-el')[idx]?.querySelector('.ws-text-body');
-      if (body) enterTextEditMode(el, body.parentElement, body);
+      const span = document.querySelectorAll('#masterSheet .ws-el')[idx]?.querySelector('.ws-text-content');
+      if (span) enterTextEditMode(el, span.closest('.ws-el'), span);
     }
 
     function buildElementDOM(el, opts = {}) {
       const { interactive = false, overlays = [] } = opts;
       const node = document.createElement('div');
       node.className = 'ws-el';
+      node.dataset.id = el.id;
       node.style.cssText = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;opacity:${el.opacity ?? 1};transform:rotate(${el.rotation || 0}deg);`;
       if (interactive) {
         if (el.id === appState.selectedId) node.classList.add('is-selected');
@@ -623,22 +1019,46 @@
         const body = document.createElement('div');
         body.className = 'ws-text-body';
         body.style.cssText = `font-family:'${el.fontFamily||'Sarabun'}',sans-serif;font-size:${el.fontSize||20}px;line-height:${el.lineHeight||1.35};font-weight:${el.bold?700:400};font-style:${el.italic?'italic':'normal'};text-decoration:${[el.underline?'underline':'',el.strike?'line-through':''].filter(Boolean).join(' ')||'none'};text-align:${el.align||'left'};color:${el.color||'#0f172a'};padding:6px 8px;`;
-        body.innerText = el.text ?? '';
+
+        const contentSpan = document.createElement('div');
+        contentSpan.className = 'ws-text-content';
+        contentSpan.innerText = el.text ?? '';
+        body.appendChild(contentSpan);
+
+        let visualWrap = null;
+        let lastParsedText = el._lastParsedText; // cache
+
+        const refreshVisual = () => {
+          if (visualWrap) { visualWrap.remove(); visualWrap = null; }
+          const spec = el.visualSpec || ((el.autoVisual || el.role === 'question') ? parseMathExpressionToVisual(el.text, el.iconSource || 'emoji_apple') : null);
+          if (spec) {
+            visualWrap = renderVisualSpecDOM(spec);
+            if (visualWrap) body.appendChild(visualWrap);
+          }
+          lastParsedText = el.text;
+        };
+        refreshVisual();
+
         if (interactive) {
-          body.ondblclick = (e) => { e.stopPropagation(); pushUndo(); enterTextEditMode(el, node, body); };
-          body.oninput = () => { el.text = body.innerText; };
-          body.onblur = () => { appState.editingId = null; body.contentEditable = 'false'; node.classList.remove('is-editing'); };
+          contentSpan.ondblclick = (e) => { e.stopPropagation(); pushUndo(); enterTextEditMode(el, node, contentSpan); };
+          contentSpan.oninput = () => {
+            /* FIX #4: reset visualSpec เฉพาะเมื่อข้อความเปลี่ยนจริง */
+            const newText = contentSpan.innerText;
+            if (newText !== lastParsedText) {
+              el.text = newText;
+              el.visualSpec = null;
+              refreshVisual();
+              markDirty();
+            }
+          };
+          contentSpan.onblur = () => {
+            appState.editingId = null;
+            contentSpan.contentEditable = 'false';
+            node.classList.remove('is-editing');
+            renderInspector();
+          };
         }
         node.appendChild(body);
-        if (Array.isArray(el.visualItems) && el.visualItems.length) {
-          const row = document.createElement('div');
-          row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px;';
-          el.visualItems.forEach(item => {
-            if (item.kind === 'img') { const im = document.createElement('img'); im.src = item.src; im.style.cssText = 'width:34px;height:34px;object-fit:contain;'; row.appendChild(im); }
-            else { const sp = document.createElement('span'); sp.textContent = item.value; sp.style.fontSize = '26px'; row.appendChild(sp); }
-          });
-          node.appendChild(row);
-        }
       } else if (el.type === 'image') {
         node.style.overflow = 'hidden'; node.style.borderRadius = (el.borderRadius || 0) + 'px';
         if (el.borderWidth > 0) node.style.border = `${el.borderWidth}px solid ${el.borderColor || '#cbd5e1'}`;
@@ -653,25 +1073,45 @@
         const tbl = document.createElement('table'); tbl.className = 'ws-table'; tbl.style.fontSize = (el.fontSize || 15) + 'px';
         (el.data || []).forEach((row, r) => {
           const tr = document.createElement('tr');
-          row.forEach((val, c) => { const cell = document.createElement(r === 0 ? 'th' : 'td'); cell.innerText = val; if (interactive) { cell.contentEditable = 'true'; cell.onmousedown = e => e.stopPropagation(); cell.oninput = () => { el.data[r][c] = cell.innerText; }; } tr.appendChild(cell); });
+          row.forEach((val, c) => {
+            const cell = document.createElement(r === 0 ? 'th' : 'td');
+            cell.innerText = val;
+            if (interactive) {
+              cell.contentEditable = 'true';
+              cell.onmousedown = e => e.stopPropagation();
+              cell.oninput = () => { el.data[r][c] = cell.innerText; markDirty(); };
+            }
+            tr.appendChild(cell);
+          });
           tbl.appendChild(tr);
         });
         node.appendChild(tbl);
       }
       if (interactive) {
-        const chipMap = { question: ['Question + Anchor', '#10b981'], image: ['Image Slot', '#f59e0b'], pagenum: ['Page #', '#8b5cf6'] };
+        const chipMap = { question: ['Question + Visual Math', '#10b981'], image: ['Image Slot', '#f59e0b'], pagenum: ['Page #', '#8b5cf6'] };
         if (chipMap[el.role]) { const ch = document.createElement('div'); ch.className = 'slot-chip'; ch.style.background = chipMap[el.role][1]; ch.textContent = chipMap[el.role][0]; node.appendChild(ch); }
         const tb = document.createElement('div'); tb.className = 'el-toolbar';
-        tb.innerHTML = `${el.type==='text'?`<button onclick="event.stopPropagation();focusEditSelected()">✏️</button>`:''}<button onclick="event.stopPropagation();duplicateSelected()">⧉</button><button onclick="event.stopPropagation();bringToFront()">▲</button><button onclick="event.stopPropagation();sendToBack()">▼</button><button onclick="event.stopPropagation();deleteSelected()">✕</button>`;
+        tb.innerHTML = `${el.type==='text'?`<button title="แก้ไขข้อความ" onclick="event.stopPropagation();focusEditSelected()">✏️</button>`:''}<button title="คัดลอก (Ctrl+C)" onclick="event.stopPropagation();copySelected()">📋</button><button title="ทำสำเนา (Ctrl+D)" onclick="event.stopPropagation();duplicateSelected()">⧉</button><button title="บนสุด" onclick="event.stopPropagation();bringToFront()">▲</button><button title="ล่างสุด" onclick="event.stopPropagation();sendToBack()">▼</button><button title="ลบ (Del)" onclick="event.stopPropagation();deleteSelected()">✕</button>`;
         node.appendChild(tb);
-        node.onpointerdown = (e) => { if (!e.target.classList.contains('rh') && !e.target.classList.contains('rot-handle') && !e.target.closest('.el-toolbar')) beginPointerOp(e, el, 'move'); };
-        const rot = document.createElement('div'); rot.className = 'rot-handle'; rot.textContent = '↻'; rot.onpointerdown = e => beginPointerOp(e, el, 'rotate'); node.appendChild(rot);
-        ['nw','n','ne','e','se','s','sw','w'].forEach(dir => { const h = document.createElement('div'); h.className = `rh rh-${dir}`; h.onpointerdown = e => beginPointerOp(e, el, dir); node.appendChild(h); });
+        node.onpointerdown = (e) => {
+          if (!e.target.classList.contains('rh') && !e.target.classList.contains('rot-handle') && !e.target.closest('.el-toolbar')) {
+            beginPointerOp(e, el, 'move');
+          }
+        };
+        const rot = document.createElement('div'); rot.className = 'rot-handle'; rot.textContent = '↻';
+        rot.onpointerdown = e => beginPointerOp(e, el, 'rotate');
+        node.appendChild(rot);
+        ['nw','n','ne','e','se','s','sw','w'].forEach(dir => {
+          const h = document.createElement('div');
+          h.className = `rh rh-${dir}`;
+          h.onpointerdown = e => beginPointerOp(e, el, dir);
+          node.appendChild(h);
+        });
       }
       overlays.forEach(ov => {
         const st = document.createElement('div'); st.className = 'answer-stamp';
         st.style.left = (el.x + (el.answerAnchor?.dx ?? 12)) + 'px';
-        st.style.top = (el.y + (el.answerAnchor?.dy ?? 40)) + 'px';
+        st.style.top = (el.y + (el.answerAnchor?.dy ?? 24)) + 'px';
         st.style.fontSize = (el.answerAnchor?.fontSize ?? 18) + 'px';
         st.textContent = `ANS: ${ov.answer}`;
         node._overlayStamp = st;
@@ -679,17 +1119,80 @@
       return node;
     }
 
+    /* FIX #5: Incremental render — reuse DOM nodes ถ้ามี id เดิม */
     function renderDesigner() {
-      const sheet = document.getElementById('masterSheet'); sheet.innerHTML = '';
+      const sheet = document.getElementById('masterSheet');
+
+      // ลบ frame/grid/margin layers เก่า
+      sheet.querySelectorAll(':scope > img, :scope > .guide-grid, :scope > .guide-margins').forEach(n => n.remove());
+
+      // ใส่ frame/grid/margin ใหม่
       appendFrameLayer(sheet, appState.masterTemplate.frame);
-      if (document.getElementById('chkSnap').checked) { const g = document.createElement('div'); g.className = 'guide-grid'; sheet.appendChild(g); }
-      if (document.getElementById('chkGuideMargins').checked) { const m = document.createElement('div'); m.classList.append ? m.classList.add('guide-margins') : null; sheet.appendChild(m); }
-      appState.masterTemplate.elements.forEach(el => sheet.appendChild(buildElementDOM(el, { interactive: true })));
+      if (document.getElementById('chkSnap').checked) {
+        const g = document.createElement('div'); g.className = 'guide-grid'; sheet.appendChild(g);
+      }
+      if (document.getElementById('chkGuideMargins').checked) {
+        const m = document.createElement('div'); m.classList.add('guide-margins'); sheet.appendChild(m);
+      }
+
+      // Map existing element nodes by dataset.id
+      const existingNodes = new Map();
+      sheet.querySelectorAll(':scope > .ws-el').forEach(n => {
+        if (n.dataset.id) existingNodes.set(n.dataset.id, n);
+        else n.remove();
+      });
+
+      const newIds = new Set();
+      // Render all elements (rebuild if changed, reuse if same)
+      appState.masterTemplate.elements.forEach(el => {
+        newIds.add(el.id);
+        const prevNode = existingNodes.get(el.id);
+        // ถ้า node เดิมมี class ตรงกับ state ปัจจุบัน → reuse
+        const wantSelected = el.id === appState.selectedId;
+        const wantEditing = el.id === appState.editingId;
+        const prevSelected = prevNode?.classList.contains('is-selected');
+        const prevEditing = prevNode?.classList.contains('is-editing');
+        if (prevNode && wantSelected === prevSelected && wantEditing === prevEditing && !wantEditing) {
+          // reuse — update style only (fast path)
+          prevNode.style.left = el.x + 'px';
+          prevNode.style.top = el.y + 'px';
+          prevNode.style.width = el.w + 'px';
+          prevNode.style.height = el.h + 'px';
+          prevNode.style.opacity = el.opacity ?? 1;
+          prevNode.style.transform = `rotate(${el.rotation || 0}deg)`;
+          // ถ้าเป็น text ที่ข้อความไม่เปลี่ยน → reuse ต่อ
+          const contentSpan = prevNode.querySelector('.ws-text-content');
+          if (contentSpan && el.type === 'text' && contentSpan.innerText === (el.text ?? '')) {
+            return;
+          }
+        }
+        // rebuild
+        const node = buildElementDOM(el, { interactive: true });
+        if (prevNode) prevNode.replaceWith(node);
+        else sheet.appendChild(node);
+      });
+
+      // ลบ node ที่ไม่มีใน elements แล้ว
+      existingNodes.forEach((node, id) => { if (!newIds.has(id)) node.remove(); });
     }
 
     function renderInspector() {
       const panel = document.getElementById('inspectorPanel'), el = selectedEl();
-      if (!el) { panel.innerHTML = '<div class="text-center text-slate-400 py-12">คลิกเลือกวัตถุบนหน้ากระดาษ</div>'; return; }
+      if (!el) {
+        panel.innerHTML = `<div class="text-center text-slate-400 py-8 space-y-2">
+          <div>คลิกเลือกวัตถุบนหน้ากระดาษ</div>
+          <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-left text-slate-600 space-y-1">
+            <div class="font-bold text-slate-800">คีย์ลัดสไตล์ Word (กด ? ดูทั้งหมด):</div>
+            <div>• <b>Ctrl+C / X / V</b> : คัดลอก / ตัด / วาง (รวมวางรูป)</div>
+            <div>• <b>Ctrl+D</b> : ทำสำเนา</div>
+            <div>• <b>Ctrl+Z / Y</b> : Undo / Redo</div>
+            <div>• <b>Ctrl+B / I / U</b> : หนา / เอียง / ขีดเส้นใต้</div>
+            <div>• <b>Arrows</b> : ขยับทีละ 2px (Shift: 12px)</div>
+            <div>• <b>Delete / Backspace</b> : ลบวัตถุ</div>
+          </div>
+        </div>`;
+        return;
+      }
       panel.innerHTML = `
         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <div class="font-bold">ตำแหน่ง & ขนาด</div>
@@ -701,25 +1204,54 @@
           </div>
         </div>
         ${el.type === 'text' ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-          <div class="font-bold text-emerald-950">บทบาทช่อง</div>
+          <div class="font-bold text-emerald-950">โจทย์ & ภาพนับจำนวนอัตโนมัติ</div>
+          <textarea rows="2" onchange="onInspectorTextChange(this.value)" class="w-full border rounded-lg p-1.5 bg-white font-semibold">${el.text||''}</textarea>
           <select onchange="setSelectedProp('role',this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
             <option value="static" ${el.role==='static'?'selected':''}>Static Text</option>
-            <option value="question" ${el.role==='question'?'selected':''}>Question Slot</option>
+            <option value="question" ${el.role==='question'?'selected':''}>Question Slot (Auto Visual)</option>
             <option value="pagenum" ${el.role==='pagenum'?'selected':''}>Page Number</option>
           </select>
-          <div class="grid grid-cols-3 gap-1">
+          <label class="flex items-center justify-between font-semibold cursor-pointer">
+            <span>แสดงภาพตามตัวเลขในโจทย์</span>
+            <input type="checkbox" ${el.autoVisual || el.role==='question' ? 'checked' : ''} onchange="setSelectedProp('autoVisual',this.checked);renderDesigner();" />
+          </label>
+          <select onchange="onInspectorIconSourceChange(this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+            <option value="emoji_apple" ${(el.iconSource||'emoji_apple')==='emoji_apple'?'selected':''}>🍎 แอปเปิล</option>
+            <option value="emoji_star" ${el.iconSource==='emoji_star'?'selected':''}>⭐ ดาว</option>
+            <option value="emoji_paw" ${el.iconSource==='emoji_paw'?'selected':''}>🐾 รอยเท้า</option>
+            <option value="emoji_heart" ${el.iconSource==='emoji_heart'?'selected':''}>❤️ หัวใจ</option>
+            <option value="emoji_ball" ${el.iconSource==='emoji_ball'?'selected':''}>⚽ ลูกบอล</option>
+            <option value="assets" ${el.iconSource==='assets'?'selected':''}>🖼️ รูปจากคลังถาวร</option>
+          </select>
+          <div class="grid grid-cols-3 gap-1 pt-1">
             <label>dX <input type="number" value="${el.answerAnchor?.dx??12}" onchange="setAnchor('dx',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
-            <label>dY <input type="number" value="${el.answerAnchor?.dy??40}" onchange="setAnchor('dy',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
+            <label>dY <input type="number" value="${el.answerAnchor?.dy??24}" onchange="setAnchor('dy',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
             <label>Size <input type="number" value="${el.answerAnchor?.fontSize??18}" onchange="setAnchor('fontSize',this.value)" class="w-full border rounded px-1 py-0.5 bg-white"/></label>
           </div>
         </div>` : ''}
       `;
     }
 
-    async function saveMasterTemplate() {
-      const savedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-      await dbPut('templates', { id: 'master_default', elements: appState.masterTemplate.elements, frame: appState.masterTemplate.frame, savedAt });
-      toast('💾 บันทึกต้นฉบับแล้ว');
+    /* FIX #9: Inspector change handlers — pushUndo + reset visualSpec */
+    function onInspectorTextChange(val) {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      el.text = val;
+      el.visualSpec = null;
+      renderDesigner(); renderInspector();
+    }
+    function onInspectorIconSourceChange(val) {
+      const el = selectedEl(); if (!el) return;
+      pushUndo();
+      el.iconSource = val;
+      el.visualSpec = null;
+      renderDesigner(); renderInspector();
+    }
+
+    async function saveMasterTemplate(silent = false) {
+      await dbPut('templates', { id: 'master_default', elements: appState.masterTemplate.elements, frame: appState.masterTemplate.frame });
+      if (!silent) toast('💾 บันทึกต้นฉบับแล้ว');
+      else document.getElementById('statusLine').textContent = '💾 Autosaved • ' + new Date().toLocaleTimeString();
     }
     function exportBundleJson() {
       const blob = new Blob([JSON.stringify({ masterTemplate: appState.masterTemplate, assetLibrary: appState.assetLibrary, generatedPages: appState.generatedPages })], { type: 'application/json' });
@@ -734,47 +1266,79 @@
       renderAssetDrawer(); renderDesigner(); renderInspector(); e.target.value = '';
     }
 
-    function syncPagesInput(v) { const n = Math.max(1, Math.min(100, Number(v) || 1)); document.getElementById('genPagesSlider').value = n; document.getElementById('genPagesInput').value = n; document.getElementById('genPagesLabel').textContent = `${n} หน้า`; }
+    function syncPagesInput(v) {
+      const n = Math.max(1, Math.min(100, Number(v) || 1));
+      document.getElementById('genPagesSlider').value = n;
+      document.getElementById('genPagesInput').value = n;
+      document.getElementById('genPagesLabel').textContent = `${n} หน้า`;
+    }
     function toggleEngineInputs() {
       const t = document.getElementById('engineType').value;
       document.getElementById('csvInputBox').classList.toggle('hidden', t !== 'csv');
       document.getElementById('rangeInputs').classList.toggle('hidden', t === 'csv');
-      document.getElementById('countingOptionsBox').classList.toggle('hidden', t !== 'counting' && t !== 'visual_add');
     }
-    function synthesizeItem(type, min, max, csvLines, idx, countOpts) {
-      if (type === 'csv' && csvLines.length) { const [q, a = ''] = csvLines[idx % csvLines.length].split('|').map(s => s.trim()); return { q, a }; }
+
+    function synthesizeItem(type, min, max, csvLines, idx, iconSource, useVisual) {
+      const iconCfg = (iconSource === 'assets' && appState.assetLibrary.length)
+        ? { kind: 'asset' }
+        : { kind: 'emoji', value: EMOJI_MAP[iconSource] || '🍎' };
+
+      if (type === 'csv' && csvLines.length) {
+        const [q, a = ''] = csvLines[idx % csvLines.length].split('|').map(s => s.trim());
+        return { q, a, visualSpec: useVisual ? parseMathExpressionToVisual(q, iconSource) : null };
+      }
       if (type === 'counting') {
-        const n = rnd(1, Math.min(10, Math.max(1, max)));
-        const src = countOpts.source === 'assets' && appState.assetLibrary.length
-          ? Array.from({ length: n }, () => ({ kind: 'img', src: appState.assetLibrary[idx % appState.assetLibrary.length].dataUrl }))
-          : Array.from({ length: n }, () => ({ kind: 'emoji', value: countOpts.source === 'emoji_star' ? '⭐' : countOpts.source === 'emoji_paw' ? '🐾' : '🍎' }));
-        return { q: countOpts.showWord ? `นับจำนวน (${n})` : 'นับจำนวน: ___', a: `${n}`, visualItems: src };
+        const n = rnd(Math.max(1, min), Math.min(15, Math.max(1, max)));
+        return { q: `นับจำนวน: ___`, a: `${n}`, visualSpec: useVisual ? { mode: 'count', count: n, iconCfg } : null };
       }
       let a = rnd(min, max), b = rnd(min, max);
-      if (type === 'sub') { if (a < b) [a, b] = [b, a]; return { q: `${a} − ${b} = ?`, a: `${a - b}` }; }
-      if (type === 'mul') return { q: `${a} × ${b} = ?`, a: `${a * b}` };
-      if (type === 'div') { b = Math.max(1, rnd(1, 12)); const ans = rnd(1, 12); return { q: `${b*ans} ÷ ${b} = ?`, a: `${ans}` }; }
-      if (type === 'fraction') { const den = rnd(2, 8), n1 = rnd(1, den-1), n2 = rnd(1, den-1), sum = n1+n2, g = gcd(sum, den); return { q: `${n1}/${den} + ${n2}/${den} = ?`, a: sum%den===0?`${sum/den}`:`${sum/g}/${den/g}` }; }
-      if (type === 'decimal') { const x = (rnd(min*10,max*10)/10).toFixed(1), y = (rnd(min*10,max*10)/10).toFixed(1); return { q: `${x} + ${y} = ?`, a: (Number(x)+Number(y)).toFixed(1) }; }
-      if (type === 'missing') return { q: `___ + ${b} = ${a+b}`, a: `${a}` };
-      if (type === 'pattern') { const s = rnd(min, max), st = rnd(2, 8); return { q: `${s}, ${s+st}, ${s+st*2}, ___`, a: `${s+st*3}` }; }
-      return { q: `${a} + ${b} = ?`, a: `${a + b}` };
+      if (type === 'sub') {
+        if (a < b) [a, b] = [b, a];
+        return { q: `${a} − ${b} = ?`, a: `${a - b}`, visualSpec: (useVisual && a <= 15 && b <= 15) ? { mode: 'sub', left: a, right: b, iconCfg } : null };
+      }
+      if (type === 'mul') {
+        const g = Math.min(6, Math.max(1, a)), p = Math.min(8, Math.max(1, b));
+        return { q: `${g} × ${p} = ?`, a: `${g * p}`, visualSpec: useVisual ? { mode: 'mul', groups: g, perGroup: p, iconCfg } : null };
+      }
+      if (type === 'div') {
+        const g = Math.max(1, Math.min(6, rnd(1, Math.min(6, max))));
+        const per = Math.max(1, Math.min(6, rnd(1, Math.min(6, max))));
+        const total = g * per;
+        return { q: `${total} ÷ ${g} = ?`, a: `${per}`, visualSpec: useVisual ? { mode: 'div', total, groups: g, iconCfg } : null };
+      }
+      if (type === 'fraction') {
+        const den = rnd(2, 8), n1 = rnd(1, den - 1), n2 = rnd(1, den - 1), sum = n1 + n2, g = gcd(sum, den);
+        return { q: `${n1}/${den} + ${n2}/${den} = ?`, a: sum % den === 0 ? `${sum/den}` : `${sum/g}/${den/g}`, visualSpec: useVisual ? { mode: 'fraction', n1, d1: den, op: '+', n2, d2: den } : null };
+      }
+      if (type === 'decimal') {
+        const x = (rnd(min*10,max*10)/10).toFixed(1), y = (rnd(min*10,max*10)/10).toFixed(1);
+        return { q: `${x} + ${y} = ?`, a: (Number(x)+Number(y)).toFixed(1), visualSpec: null };
+      }
+      if (type === 'missing') return { q: `___ + ${b} = ${a+b}`, a: `${a}`, visualSpec: null };
+      if (type === 'pattern') { const s = rnd(min, max), st = rnd(2, 8); return { q: `${s}, ${s+st}, ${s+st*2}, ___`, a: `${s+st*3}`, visualSpec: null }; }
+      return { q: `${a} + ${b} = ?`, a: `${a + b}`, visualSpec: (useVisual && a <= 15 && b <= 15) ? { mode: 'add', left: a, right: b, iconCfg } : null };
     }
+
     function runGenerator() {
       if (!appState.masterTemplate.elements.length) { toast('กรุณาสร้างหน้าต้นฉบับก่อน'); return; }
       const pageCount = Math.max(1, Math.min(100, Number(document.getElementById('genPagesInput').value) || 10));
       const type = document.getElementById('engineType').value;
-      const min = Number(document.getElementById('rangeMin').value) || 1, max = Math.max(min, Number(document.getElementById('rangeMax').value) || 20);
+      const min = Number(document.getElementById('rangeMin').value) || 1, max = Math.max(min, Number(document.getElementById('rangeMax').value) || 5);
       const csvLines = document.getElementById('csvBankArea').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const includeKey = document.getElementById('chkGenKey').checked, keyStyle = document.getElementById('keyStyle').value, rotateAssets = document.getElementById('chkRotateAssets').checked;
-      const countOpts = { source: document.getElementById('countingSource').value, showWord: document.getElementById('chkShowWordCount').checked };
-      const ws = [], ks = []; let itemIdx = 0, assetIdx = 0;
+      const includeKey = document.getElementById('chkGenKey').checked, keyStyle = document.getElementById('keyStyle').value;
+      const useVisual = document.getElementById('chkVisualMode').checked;
+      const iconSource = document.getElementById('countingSource').value;
+      const ws = [], ks = []; let itemIdx = 0;
       for (let p = 1; p <= pageCount; p++) {
         const els = deepClone(appState.masterTemplate.elements), anchors = []; let qNum = 1;
         els.forEach(el => {
-          if (el.role === 'question') { const it = synthesizeItem(type, min, max, csvLines, itemIdx++, countOpts); el.text = `Q${qNum++}. ${it.q}`; if (it.visualItems) el.visualItems = it.visualItems; anchors.push({ targetId: el.id, answer: it.a }); }
-          else if (el.role === 'pagenum') el.text = `Page ${p}`;
-          else if (el.role === 'image' && rotateAssets && appState.assetLibrary.length) { const a = appState.assetLibrary[assetIdx++ % appState.assetLibrary.length]; el.src = a.dataUrl; }
+          if (el.role === 'question') {
+            const it = synthesizeItem(type, min, max, csvLines, itemIdx++, iconSource, useVisual);
+            el.text = `Q${qNum++}. ${it.q}`;
+            el.visualSpec = it.visualSpec;
+            el.iconSource = iconSource;
+            anchors.push({ targetId: el.id, answer: it.a });
+          } else if (el.role === 'pagenum') el.text = `Page ${p}`;
         });
         ws.push({ id: uid(), type: 'worksheet', pageNum: p, elements: els, anchors });
         if (includeKey) ks.push({ id: uid(), type: 'key', pageNum: p, elements: deepClone(els), anchors, overlayMode: keyStyle !== 'clean_end' });
@@ -830,20 +1394,82 @@
         const sheet = document.createElement('div'); sheet.className = 'print-page';
         appendFrameLayer(sheet, appState.masterTemplate.frame);
         const showOverlay = ov || (page.type === 'key' && page.overlayMode);
-        page.elements.forEach(el => { const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] }); sheet.appendChild(node); if (node._overlayStamp) sheet.appendChild(node._overlayStamp); });
+        page.elements.forEach(el => {
+          const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] });
+          sheet.appendChild(node); if (node._overlayStamp) sheet.appendChild(node._overlayStamp);
+        });
         c.appendChild(sheet);
       });
       window.print();
     }
 
+    /* ---------- Paste Image from Clipboard ---------- */
+    window.addEventListener('paste', async (e) => {
+      if (appState.mode !== 'designer' || appState.editingId) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgItem = items.find(i => i.type && i.type.startsWith('image/'));
+      if (imgItem) {
+        e.preventDefault();
+        const file = imgItem.getAsFile();
+        const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+        const asset = { id: 'asset_' + Math.random().toString(36).slice(2, 9), name: 'pasted-image.png', dataUrl };
+        await dbPut('assets', asset); appState.assetLibrary.unshift(asset); renderAssetDrawer();
+        insertAssetToCanvas(asset, 160, 240);
+        toast('🖼️ วางรูปจาก Clipboard สำเร็จ');
+      }
+    });
+
+    /* ---------- Keyboard Shortcuts ---------- */
     window.addEventListener('keydown', (e) => {
-      if (appState.editingId || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      // เปิด/ปิด shortcut panel ด้วย ?
+      if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById('shortcutPanel').classList.toggle('show');
+        return;
+      }
+      if (e.key === 'Escape') {
+        document.getElementById('shortcutPanel').classList.remove('show');
+        if (appState.editingId && document.activeElement) document.activeElement.blur();
+        return;
+      }
+      if (appState.mode !== 'designer') return;
+      const inForm = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+      if (inForm) return;
       const mod = e.ctrlKey || e.metaKey;
+
+      if (appState.editingId) {
+        if (mod && ['b','i','u'].includes(e.key.toLowerCase())) {
+          e.preventDefault();
+          const map = { b: 'bold', i: 'italic', u: 'underline' };
+          toggleSelectedProp(map[e.key.toLowerCase()]);
+        } else if (e.key === 'Escape') {
+          document.activeElement.blur();
+        }
+        return;
+      }
+
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoMaster() : undoMaster(); }
+      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redoMaster(); }
       else if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelected(); }
+      else if (mod && e.key.toLowerCase() === 'x') { e.preventDefault(); cutSelected(); }
       else if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); }
       else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
+      else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSelectedProp('bold'); }
+      else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); toggleSelectedProp('italic'); }
+      else if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); toggleSelectedProp('underline'); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && appState.selectedId) { e.preventDefault(); deleteSelected(); }
+      else if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && appState.selectedId) {
+        e.preventDefault();
+        const el = selectedEl(); if (!el) return;
+        pushUndo();
+        const step = e.shiftKey ? 12 : 2;
+        if (e.key === 'ArrowUp') el.y -= step;
+        if (e.key === 'ArrowDown') el.y += step;
+        if (e.key === 'ArrowLeft') el.x -= step;
+        if (e.key === 'ArrowRight') el.x += step;
+        renderDesigner(); renderInspector();
+      }
     });
 
     window.onload = async () => {
