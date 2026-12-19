@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TpT Worksheet Studio Pro v3 — US Letter (8.5in × 11in)</title>
+  <title>TpT Worksheet Studio Pro v3.1 — US Letter (8.5in × 11in)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- FIX v3.1: ใช้ html2canvas + jsPDF แยก (ไม่ใช้ html2pdf.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Kanit:wght@400;600;700&family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=Prompt:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -40,7 +42,7 @@
     .ws-text-body { width: 100%; height: 100%; outline: none; white-space: pre-wrap; word-break: break-word; overflow: hidden; display: flex; flex-direction: column; }
     .ws-text-content { width: 100%; outline: none; }
 
-    /* === FIX #2: Visual Math responsive sizing (ใช้ CSS variables) === */
+    /* Visual Math responsive sizing */
     .visual-math-box {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--vz-gap, 6px);
       margin-top: var(--vz-mt, 6px); padding: var(--vz-pad, 6px); background: #f8fafc; border-radius: 10px;
@@ -122,13 +124,25 @@
     }
     #printContainer { display: none; }
 
-    /* PDF export container — off-screen but rendered (html2pdf needs real DOM) */
+    /* === FIX v3.1: #pdfExportContainer ต้องอยู่ใน viewport (ไม่ใช่ -99999px) === */
     #pdfExportContainer {
-      position: fixed; left: -99999px; top: 0; z-index: -1;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 816px;
+      height: 1056px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
       background: #fff;
     }
     #pdfExportContainer .pdf-page {
-      width: 816px; height: 1056px; position: relative; overflow: hidden; background: #fff;
+      width: 816px;
+      height: 1056px;
+      position: relative;
+      overflow: hidden;
+      background: #fff;
     }
     #pdfExportContainer .ws-el { outline: none !important; }
     #pdfExportContainer .slot-chip,
@@ -163,7 +177,7 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center font-extrabold text-sm shadow">TpT</div>
       <div class="min-w-0">
-        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v3</div>
+        <div class="font-bold text-sm leading-tight truncate">TpT Worksheet Studio Pro v3.1</div>
         <div id="statusLine" class="text-[11px] text-slate-300 truncate">US Letter 8.5×11in • กด ? เพื่อดูคีย์ลัดทั้งหมด</div>
       </div>
     </div>
@@ -177,10 +191,11 @@
       <button onclick="exportBundleJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden sm:inline-flex">📦 Bundle</button>
       <button onclick="document.getElementById('bundleInput').click()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition hidden md:inline-flex">📂 เปิด</button>
       <input id="bundleInput" type="file" accept=".json" class="hidden" onchange="importBundleJson(event)" />
-      <!-- === FIX #1: Header Download PDF button (downloads directly) === -->
-      <button id="hdrDownloadBtn" onclick="downloadPdf('header')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-bold transition shadow flex items-center gap-1">
+      <!-- FIX v3.1: Download PDF + Print fallback -->
+      <button onclick="downloadPdf('header')" id="hdrDownloadBtn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-bold transition shadow flex items-center gap-1">
         <span>📥</span><span>Download PDF</span>
       </button>
+      <button onclick="triggerPrint()" title="Print dialog (fallback)" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow">🖨️</button>
     </div>
   </header>
 
@@ -350,7 +365,6 @@
       </div>
       <div class="flex items-center gap-2">
         <button onclick="runPreflightCheck()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold">🩺 Preflight</button>
-        <!-- === FIX #1: Export mode Download PDF buttons === -->
         <button onclick="downloadPdf('export')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1 shadow">📥 Download PDF</button>
         <button onclick="triggerPrint()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">🖨️ Print</button>
       </div>
@@ -467,11 +481,8 @@
 
   <script>
     /* =========================================================================
-       TpT Worksheet Studio Pro v3
-       New in v3:
-       #1 Direct Download PDF (html2pdf.js) - works from header & export
-       #2 Visual Math auto-sizing based on element fontSize & box size
-       #3 Global keyboard shortcuts working without selection
+       TpT Worksheet Studio Pro v3.1
+       FIX: PDF Download ใช้ html2canvas + jsPDF ตรงๆ (render ทีละหน้า)
        ========================================================================= */
 
     const DB_NAME = 'TpTWorksheetStudioProDB';
@@ -559,20 +570,15 @@
       return null;
     }
 
-    /* === FIX #2: Responsive visual math sizing === */
     function computeVisualStyleVars(el) {
-      /* คำนวณขนาด icon จาก fontSize ของ element + ขนาดกล่อง (w,h) */
       const fs = Number(el.fontSize) || 20;
       const w = Number(el.w) || 340;
       const h = Number(el.h) || 175;
 
-      /* icon size: เริ่มจาก 24px (fs 20) → scale ตาม fs แต่ clamp 14–40px */
       let icon = Math.round(fs * 1.15);
       icon = Math.max(14, Math.min(40, icon));
 
-      /* compact mode: ถ้ากล่องแคบ (< 240px) หรือเตี้ย (< 110px) → ลดทุกอย่าง 70% */
       const compact = w < 240 || h < 110;
-      /* extra compact: ถ้ากล่องเล็กมาก (< 160px) → 50% */
       const tiny = w < 160 || h < 90;
 
       let scale = 1;
@@ -612,15 +618,12 @@
       const box = document.createElement('div');
       box.className = 'visual-math-box';
 
-      /* FIX #2: apply size vars */
       if (el) {
         const vars = computeVisualStyleVars(el);
         Object.entries(vars).forEach(([k, v]) => box.style.setProperty(k, v));
       }
 
       const iconCfg = spec.iconCfg || { kind: 'emoji', value: '🍎' };
-
-      /* Limit icon count to prevent overflow — ถ้า element เล็กมาก อาจต้อง cap */
       const maxIcons = (el && el.w < 200) ? 8 : 15;
       const cap = (n) => Math.min(n, maxIcons);
 
@@ -761,7 +764,6 @@
           ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition'
           : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
       });
-      /* blur active element to ensure keyboard shortcuts work in new mode */
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       if (mode === 'designer') { renderDesigner(); renderInspector(); }
       if (mode === 'generator') renderGenPreview();
@@ -1103,7 +1105,6 @@
           if (visualWrap) { visualWrap.remove(); visualWrap = null; }
           const spec = el.visualSpec || ((el.autoVisual || el.role === 'question') ? parseMathExpressionToVisual(el.text, el.iconSource || 'emoji_apple') : null);
           if (spec) {
-            /* FIX #2: pass el to compute size */
             visualWrap = renderVisualSpecDOM(spec, el);
             if (visualWrap) body.appendChild(visualWrap);
           }
@@ -1222,10 +1223,9 @@
           prevNode.style.transform = `rotate(${el.rotation || 0}deg)`;
           const contentSpan = prevNode.querySelector('.ws-text-content');
           if (contentSpan && el.type === 'text' && contentSpan.innerText === (el.text ?? '')) {
-            /* text ไม่เปลี่ยน — แต่ต้องเช็คว่าขนาด(el.w,el.h) เปลี่ยนไหม? ถ้าเปลี่ยน ต้อง re-render visual */
             const prevVis = prevNode.querySelector('.visual-math-box');
             const needRerenderVisual = el.autoVisual || el.role === 'question';
-            if (needRerenderVisual && !prevVis) return; // ต้องสร้าง visual
+            if (needRerenderVisual && !prevVis) return;
             return;
           }
         }
@@ -1464,7 +1464,7 @@
     }
 
     /* =========================================================================
-       FIX #1: Direct PDF Download (html2pdf.js) — downloads file immediately
+       FIX v3.1: Direct PDF Download — html2canvas + jsPDF (render ทีละหน้า)
        ========================================================================= */
     async function downloadPdf(source = 'header') {
       const progress = document.getElementById('pdfProgress');
@@ -1473,80 +1473,129 @@
       progressText.textContent = 'กำลังเตรียมหน้า...';
 
       try {
+        /* --- 0) ตรวจ libs --- */
+        if (typeof html2canvas === 'undefined') {
+          throw new Error('html2canvas ไม่ได้โหลด — ตรวจสอบอินเทอร์เน็ต');
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('jsPDF ไม่ได้โหลด — ตรวจสอบอินเทอร์เน็ต');
+        }
+        const { jsPDF } = window.jspdf;
+        console.log('[PDF] libs loaded OK');
+
+        /* --- 1) pages --- */
         const pages = getRangePages();
-        if (!pages.length) { toast('ไม่มีหน้าที่จะ Export'); progress.classList.remove('show'); return; }
+        console.log('[PDF] pages to export:', pages.length);
+        if (!pages.length) {
+          toast('ไม่มีหน้าที่จะ Export');
+          progress.classList.remove('show');
+          return;
+        }
 
         const container = document.getElementById('pdfExportContainer');
         container.innerHTML = '';
+
+        /* --- 2) PDF object --- */
+        const pdf = new jsPDF({
+          unit: 'pt',
+          format: 'letter',
+          orientation: 'portrait',
+          compress: true
+        });
+        const PAGE_W_PT = pdf.internal.pageSize.getWidth();   // 612
+        const PAGE_H_PT = pdf.internal.pageSize.getHeight();  // 792
+        console.log('[PDF] page size pt:', PAGE_W_PT, 'x', PAGE_H_PT);
+
+        /* --- 3) render ทีละหน้า --- */
         const ov = document.getElementById('chkPreviewOverlay')?.checked || false;
 
-        progressText.textContent = `กำลังสร้าง ${pages.length} หน้า...`;
+        for (let i = 0; i < pages.length; i++) {
+          const page = pages[i];
+          progressText.textContent = `กำลังสร้างหน้า ${i + 1}/${pages.length}...`;
 
-        pages.forEach((page, idx) => {
           const sheet = document.createElement('div');
           sheet.className = 'pdf-page';
           sheet.style.width = '816px';
           sheet.style.height = '1056px';
+          sheet.style.background = '#ffffff';
+          sheet.style.position = 'relative';
+
           appendFrameLayer(sheet, appState.masterTemplate.frame);
+
           const showOverlay = ov || (page.type === 'key' && page.overlayMode);
           page.elements.forEach(el => {
-            const node = buildElementDOM(el, { interactive: false, overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : [] });
-            /* Ensure absolute positioning inside pdf-page */
+            const node = buildElementDOM(el, {
+              interactive: false,
+              overlays: showOverlay ? page.anchors.filter(a => a.targetId === el.id) : []
+            });
             node.style.position = 'absolute';
             sheet.appendChild(node);
             if (node._overlayStamp) sheet.appendChild(node._overlayStamp);
           });
+
+          container.innerHTML = '';
           container.appendChild(sheet);
-          progressText.textContent = `กำลังสร้างหน้า ${idx + 1}/${pages.length}...`;
-        });
 
-        /* รอ fonts + images โหลดเสร็จ */
-        progressText.textContent = 'กำลังโหลดฟอนต์และรูปภาพ...';
-        await new Promise(res => setTimeout(res, 300));
-        if (document.fonts && document.fonts.ready) {
-          try { await document.fonts.ready; } catch (e) { /* ignore */ }
-        }
-        /* รอ images */
-        const imgs = Array.from(container.querySelectorAll('img'));
-        await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = () => r(); })));
+          /* รอ fonts */
+          if (document.fonts && document.fonts.ready) {
+            try { await document.fonts.ready; } catch (e) {}
+          }
+          /* รอ images */
+          const imgs = Array.from(sheet.querySelectorAll('img'));
+          await Promise.all(imgs.map(im =>
+            im.complete ? Promise.resolve() : new Promise(r => {
+              im.onload = im.onerror = () => r();
+              setTimeout(() => r(), 3000);
+            })
+          ));
+          /* รอ browser paint 2 frames */
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-        progressText.textContent = 'กำลังสร้าง PDF...';
-        await new Promise(res => setTimeout(res, 100));
+          progressText.textContent = `กำลัง render หน้า ${i + 1}/${pages.length}...`;
+          console.log(`[PDF] rendering page ${i + 1}, sheet rect:`, sheet.getBoundingClientRect());
 
-        /* html2pdf config: US Letter portrait, no margins (page render 816×1056 = 8.5in × 11in @96dpi) */
-        const opt = {
-          margin: 0,
-          filename: `tpT-worksheet-${new Date().toISOString().slice(0, 10)}.pdf`,
-          image: { type: 'jpeg', quality: 0.95 },
-          html2canvas: {
+          const canvas = await html2canvas(sheet, {
             scale: 2,
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
             logging: false,
-            windowWidth: 816,
             width: 816,
-            height: 1056
-          },
-          jsPDF: {
-            unit: 'in',
-            format: 'letter',
-            orientation: 'portrait'
-          },
-          pagebreak: { mode: ['css', 'legacy'], avoid: [] }
-        };
+            height: 1056,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 816,
+            windowHeight: 1056
+          });
 
-        await html2pdf().set(opt).from(container).save();
+          console.log(`[PDF] canvas rendered:`, canvas.width, 'x', canvas.height);
+
+          if (canvas.width === 0 || canvas.height === 0) {
+            throw new Error(`หน้า ${i + 1}: canvas ว่าง`);
+          }
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.92);
+          console.log(`[PDF] image data length:`, imgData.length);
+
+          if (i > 0) pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', 0, 0, PAGE_W_PT, PAGE_H_PT, undefined, 'FAST');
+
+          container.innerHTML = '';
+        }
+
+        /* --- save --- */
+        progressText.textContent = 'กำลังบันทึกไฟล์...';
+        const filename = `tpT-worksheet-${new Date().toISOString().slice(0, 10)}.pdf`;
+        pdf.save(filename);
+        console.log('[PDF] saved:', filename);
 
         progress.classList.remove('show');
         toast(`📥 ดาวน์โหลด PDF ${pages.length} หน้าแล้ว`);
-
-        /* cleanup after save */
-        setTimeout(() => { container.innerHTML = ''; }, 1000);
       } catch (err) {
-        console.error(err);
+        console.error('[PDF] ERROR:', err);
         progress.classList.remove('show');
         toast('❌ สร้าง PDF ไม่สำเร็จ: ' + (err?.message || 'unknown'));
+        alert('PDF Error: ' + (err?.message || 'unknown') + '\n\nตรวจสอบ Console (F12) เพื่อดูรายละเอียด\nหรือลองใช้ปุ่ม 🖨️ Print (fallback)');
       }
     }
 
@@ -1567,45 +1616,35 @@
       }
     });
 
-    /* =========================================================================
-       FIX #3: Global Keyboard Shortcuts — works even without selection
-       Priority: (1) shortcut panel, (2) editing text, (3) mod keys (always work),
-                 (4) selection-based ops
-       ========================================================================= */
+    /* ---------- Global Keyboard Shortcuts ---------- */
     window.addEventListener('keydown', (e) => {
       const tag = (document.activeElement?.tagName || '').toUpperCase();
       const inFormField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
       const inEditable = document.activeElement?.isContentEditable;
       const mod = e.ctrlKey || e.metaKey;
 
-      /* ? → toggle shortcut panel (works in any mode) */
       if (e.key === '?' && !inFormField && !inEditable) {
         e.preventDefault();
         document.getElementById('shortcutPanel').classList.toggle('show');
         return;
       }
-      /* Escape → close panels / blur */
       if (e.key === 'Escape') {
         document.getElementById('shortcutPanel').classList.remove('show');
         if (appState.editingId && document.activeElement) document.activeElement.blur();
         return;
       }
 
-      /* Mode-specific: Designer only */
       if (appState.mode !== 'designer') return;
 
-      /* ===== Editing text mode ===== */
       if (appState.editingId || inEditable) {
         if (mod && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
           e.preventDefault();
           const map = { b: 'bold', i: 'italic', u: 'underline' };
           toggleSelectedProp(map[e.key.toLowerCase()]);
         }
-        /* Allow other keys (typing, Ctrl+C/V for text inside) to work normally */
         return;
       }
 
-      /* ===== In form field: only Ctrl+S should work globally (prevent save dialog) ===== */
       if (inFormField) {
         if (mod && e.key.toLowerCase() === 's') {
           e.preventDefault();
@@ -1614,31 +1653,14 @@
         return;
       }
 
-      /* ===== FIX #3: Global shortcuts — work even without selection ===== */
       const key = e.key.toLowerCase();
 
-      /* Ctrl+S = Save */
       if (mod && key === 's') { e.preventDefault(); saveMasterTemplate(); return; }
-
-      /* Ctrl+Z = Undo, Ctrl+Shift+Z / Ctrl+Y = Redo */
       if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redoMaster() : undoMaster(); return; }
       if (mod && key === 'y') { e.preventDefault(); redoMaster(); return; }
+      if (mod && key === 'a') { e.preventDefault(); selectAllElements(); return; }
+      if (mod && key === 'v') { e.preventDefault(); pasteClipboard(); return; }
 
-      /* Ctrl+A = Select all elements (not text) */
-      if (mod && key === 'a') {
-        e.preventDefault();
-        selectAllElements();
-        return;
-      }
-
-      /* Ctrl+V = Paste element or image */
-      if (mod && key === 'v') {
-        e.preventDefault();
-        pasteClipboard();
-        return;
-      }
-
-      /* ===== Selection-based shortcuts ===== */
       const hasSel = !!appState.selectedId;
 
       if (mod && key === 'c') { e.preventDefault(); copySelected(); return; }
@@ -1648,12 +1670,10 @@
       if (mod && key === 'i') { e.preventDefault(); toggleSelectedProp('italic'); return; }
       if (mod && key === 'u') { e.preventDefault(); toggleSelectedProp('underline'); return; }
 
-      /* Delete / Backspace = Delete selected */
       if ((e.key === 'Delete' || e.key === 'Backspace') && hasSel) {
         e.preventDefault(); deleteSelected(); return;
       }
 
-      /* Arrow keys = Nudge (only when selected) */
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && hasSel) {
         e.preventDefault();
         const el = selectedEl(); if (!el) return;
@@ -1669,16 +1689,13 @@
         return;
       }
 
-      /* + / - = Zoom */
       if (e.key === '+' || e.key === '=') { e.preventDefault(); setDesignerZoom(designerZoom + 10); return; }
       if (e.key === '-' || e.key === '_') { e.preventDefault(); setDesignerZoom(designerZoom - 10); return; }
       if (e.key === '0' && mod) { e.preventDefault(); setDesignerZoom(100); return; }
     });
 
-    /* Select all elements (Ctrl+A) */
     function selectAllElements() {
       if (!appState.masterTemplate.elements.length) { toast('ยังไม่มีวัตถุ'); return; }
-      /* single-selection model — เลือก element แรก (ส่วน multi-select จะทำในเวอร์ชันถัดไป) */
       appState.selectedId = appState.masterTemplate.elements[0].id;
       renderDesigner(); renderInspector();
       toast(`เลือกทั้งหมด ${appState.masterTemplate.elements.length} วัตถุ (แสดงทีละตัว)`);
@@ -1691,8 +1708,8 @@
       if (saved?.elements) { appState.masterTemplate.elements = saved.elements; if (saved.frame) appState.masterTemplate.frame = saved.frame; }
       else { applyHeaderPreset(); applyGridPreset(4); }
       setDesignerZoom(80); renderDesigner(); renderInspector();
-      /* ensure focus is on body so shortcuts work immediately */
       document.body.focus();
+      console.log('[App] v3.1 loaded — html2canvas:', typeof html2canvas, 'jsPDF:', typeof window.jspdf?.jsPDF);
     };
   </script>
 </body>
